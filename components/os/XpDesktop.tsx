@@ -16,12 +16,19 @@ import { RecycleBinApp } from "./apps/RecycleBinApp";
 import { SkillsApp } from "./apps/SkillsApp";
 import { TerminalApp, type VirtualKeySignal } from "./apps/TerminalApp";
 
+export interface LaunchAppSignal {
+  appId: AppId;
+  seq: number;
+}
+
 export interface XpDesktopProps {
   isZoomed?: boolean;
   onToggleZoom?: () => void;
   isMuted?: boolean;
   onToggleMute?: () => void;
   virtualKeySignal?: VirtualKeySignal | null;
+  launchAppSignal?: LaunchAppSignal | null;
+  switchWallpaperSignal?: number;
   className?: string;
 }
 
@@ -289,10 +296,115 @@ function DesktopWallpaper({ id }: { id: WallpaperId }) {
   );
 }
 
+interface WindowRect {
+  x: number;
+  y: number;
+  width: number;
+  height: number;
+}
+
 interface DesktopWindowsState {
   windows: WindowState[];
   activeWindowId: AppId | null;
   topZ: number;
+  compactRects: Partial<Record<AppId, WindowRect>>;
+}
+
+const FULLSCREEN_SHOWCASE_MIN_WIDTH = 960;
+const SHOWCASE_WINDOW_X = 164;
+const SHOWCASE_WINDOW_Y = 24;
+const SHOWCASE_MAX_WIDTH = 920;
+const SHOWCASE_MAX_HEIGHT = 560;
+const SHOWCASE_HORIZONTAL_GUTTER = 170;
+const SHOWCASE_VERTICAL_GUTTER = 64;
+
+function getShowcaseWindowRect(
+  id: AppId,
+  bounds: { width: number; height: number }
+): WindowRect {
+  const maxAvailWidth = Math.max(1, bounds.width);
+  const maxAvailHeight = Math.max(1, bounds.height);
+
+  // Keep Minesweeper at a crisp 9x9-board-proportioned frame rather than stretching empty chrome.
+  const desiredWidth =
+    id === "minesweeper"
+      ? Math.min(360, Math.max(308, bounds.width - SHOWCASE_HORIZONTAL_GUTTER))
+      : Math.min(SHOWCASE_MAX_WIDTH, bounds.width - SHOWCASE_HORIZONTAL_GUTTER);
+  const desiredHeight =
+    id === "minesweeper"
+      ? Math.min(410, Math.max(378, bounds.height - SHOWCASE_VERTICAL_GUTTER))
+      : Math.min(SHOWCASE_MAX_HEIGHT, bounds.height - SHOWCASE_VERTICAL_GUTTER);
+
+  const width = Math.min(Math.max(240, desiredWidth), maxAvailWidth);
+  const height = Math.min(Math.max(200, desiredHeight), maxAvailHeight);
+
+  const maxX = Math.max(0, maxAvailWidth - width);
+  const maxY = Math.max(0, maxAvailHeight - height);
+
+  return {
+    x: Math.min(SHOWCASE_WINDOW_X, maxX),
+    y: Math.min(SHOWCASE_WINDOW_Y, maxY),
+    width,
+    height,
+  };
+}
+
+function fitStateToShowcase(
+  prev: DesktopWindowsState,
+  bounds: { width: number; height: number }
+): DesktopWindowsState {
+  if (bounds.width < FULLSCREEN_SHOWCASE_MIN_WIDTH || bounds.height <= 0) {
+    return prev;
+  }
+
+  let changed = false;
+  const nextCompactRects = { ...prev.compactRects };
+
+  const nextWindows = prev.windows.map((win) => {
+    if (!win.isOpen || win.isMaximized || prev.compactRects[win.id]) {
+      return win;
+    }
+    changed = true;
+    nextCompactRects[win.id] = {
+      x: win.x,
+      y: win.y,
+      width: win.width,
+      height: win.height,
+    };
+    return {
+      ...win,
+      ...getShowcaseWindowRect(win.id, bounds),
+    };
+  });
+
+  if (!changed) return prev;
+  return {
+    ...prev,
+    windows: nextWindows,
+    compactRects: nextCompactRects,
+  };
+}
+
+function restoreCompactWindowsState(
+  prev: DesktopWindowsState
+): DesktopWindowsState {
+  const keys = Object.keys(prev.compactRects) as AppId[];
+  if (keys.length === 0) return prev;
+
+  const nextWindows = prev.windows.map((win) => {
+    const saved = prev.compactRects[win.id];
+    if (!saved) return win;
+    return {
+      ...win,
+      ...saved,
+    };
+  });
+
+  return {
+    ...prev,
+    windows: nextWindows,
+    compactRects: {},
+  };
 }
 
 function createInitialDesktopState(): DesktopWindowsState {
@@ -300,6 +412,7 @@ function createInitialDesktopState(): DesktopWindowsState {
     windows: createInitialWindows(),
     activeWindowId: "about",
     topZ: 12,
+    compactRects: {},
   };
 }
 
@@ -312,6 +425,8 @@ export function XpDesktop({
   isMuted,
   onToggleMute,
   virtualKeySignal = null,
+  launchAppSignal = null,
+  switchWallpaperSignal,
   className = "",
 }: XpDesktopProps) {
   const desktopRef = useRef<HTMLDivElement | null>(null);
@@ -319,6 +434,10 @@ export function XpDesktop({
     width: number;
     height: number;
   }>({ width: 0, height: 0 });
+  const desktopSizeRef = useRef<{ width: number; height: number }>(desktopSize);
+  useEffect(() => {
+    desktopSizeRef.current = desktopSize;
+  }, [desktopSize]);
 
   const [desktopState, setDesktopState] = useState<DesktopWindowsState>(() =>
     createInitialDesktopState()
@@ -337,8 +456,20 @@ export function XpDesktop({
   );
   const [recycleCount, setRecycleCount] = useState<number>(6);
   const lastIconPointerTypeRef = useRef<string>("mouse");
+  const lastLaunchSeqRef = useRef<number | null>(null);
+  const lastWallpaperSeqRef = useRef<number>(0);
+  const isZoomedRef = useRef<boolean>(isZoomed);
+  const prevIsZoomedRef = useRef<boolean>(false);
 
   const effectiveMuted = isMuted !== undefined ? isMuted : internalMuted;
+
+  const readDesktopBounds = useCallback(() => {
+    const el = desktopRef.current;
+    if (el && el.clientWidth > 0 && el.clientHeight > 0) {
+      return { width: el.clientWidth, height: el.clientHeight };
+    }
+    return desktopSizeRef.current;
+  }, []);
 
   useEffect(() => {
     soundFx.setMuted(effectiveMuted);
@@ -349,10 +480,23 @@ export function XpDesktop({
     if (!el) return;
 
     const updateSize = () => {
-      setDesktopSize({
-        width: el.clientWidth,
-        height: el.clientHeight,
-      });
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      setDesktopSize((prev) =>
+        prev.width === width && prev.height === height
+          ? prev
+          : { width, height }
+      );
+
+      if (width >= FULLSCREEN_SHOWCASE_MIN_WIDTH && height > 0) {
+        if (isZoomedRef.current) {
+          setDesktopState((prev) =>
+            fitStateToShowcase(prev, { width, height })
+          );
+        }
+      } else if (width > 0) {
+        setDesktopState((prev) => restoreCompactWindowsState(prev));
+      }
     };
 
     updateSize();
@@ -364,6 +508,30 @@ export function XpDesktop({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  useEffect(() => {
+    const enteredZoom = isZoomed && !prevIsZoomedRef.current;
+    prevIsZoomedRef.current = isZoomed;
+    isZoomedRef.current = isZoomed;
+
+    if (!enteredZoom) return;
+
+    const timerId = window.setTimeout(() => {
+      if (!isZoomedRef.current) return;
+      const bounds = readDesktopBounds();
+      if (bounds.width >= FULLSCREEN_SHOWCASE_MIN_WIDTH && bounds.height > 0) {
+        if (
+          bounds.width !== desktopSizeRef.current.width ||
+          bounds.height !== desktopSizeRef.current.height
+        ) {
+          setDesktopSize(bounds);
+        }
+        setDesktopState((prev) => fitStateToShowcase(prev, bounds));
+      }
+    }, 0);
+
+    return () => window.clearTimeout(timerId);
+  }, [isZoomed, readDesktopBounds]);
 
   const handleToggleMute = useCallback(() => {
     if (onToggleMute) {
@@ -384,6 +552,7 @@ export function XpDesktop({
       if (prev.activeWindowId === id && !target.isMinimized) return prev;
       const nextZ = prev.topZ + 1;
       return {
+        ...prev,
         windows: prev.windows.map((win) =>
           win.id === id ? { ...win, isMinimized: false, zIndex: nextZ } : win
         ),
@@ -393,37 +562,101 @@ export function XpDesktop({
     });
   }, []);
 
-  const openApp = useCallback((id: AppId) => {
-    setStartMenuOpen(false);
-    setSelectedIconId(null);
+  const openAppInternal = useCallback(
+    (id: AppId, options?: { forceShowcaseFit?: boolean }) => {
+      setStartMenuOpen(false);
+      setSelectedIconId(null);
 
-    const existing = desktopStateRef.current.windows.find((w) => w.id === id);
-    if (existing && !existing.isOpen) {
-      soundFx.playWindowOpen();
-    } else {
-      soundFx.playMouseClick(0);
-    }
+      const existing = desktopStateRef.current.windows.find((w) => w.id === id);
+      if (existing && !existing.isOpen) {
+        soundFx.playWindowOpen();
+      } else {
+        soundFx.playMouseClick(0);
+      }
 
-    setDesktopState((prev) => {
-      const nextZ = prev.topZ + 1;
-      return {
-        windows: prev.windows.map((win) =>
-          win.id === id
-            ? { ...win, isOpen: true, isMinimized: false, zIndex: nextZ }
-            : win
-        ),
-        activeWindowId: id,
-        topZ: nextZ,
-      };
-    });
-  }, []);
+      const bounds = readDesktopBounds();
+      if (
+        bounds.width > 0 &&
+        bounds.height > 0 &&
+        (bounds.width !== desktopSizeRef.current.width ||
+          bounds.height !== desktopSizeRef.current.height)
+      ) {
+        setDesktopSize(bounds);
+      }
+
+      const isShowcaseViewport = bounds.width >= FULLSCREEN_SHOWCASE_MIN_WIDTH;
+      const forceFit = options?.forceShowcaseFit ?? false;
+
+      setDesktopState((prev) => {
+        const nextZ = prev.topZ + 1;
+        const nextCompactRects = { ...prev.compactRects };
+        const nextWindows = prev.windows.map((win) => {
+          if (win.id !== id) return win;
+
+          const baseWin: WindowState = {
+            ...win,
+            isOpen: true,
+            isMinimized: false,
+            zIndex: nextZ,
+          };
+
+          if (
+            isShowcaseViewport &&
+            !win.isMaximized &&
+            (forceFit || !win.isOpen || prev.compactRects[id] === undefined)
+          ) {
+            if (!nextCompactRects[id]) {
+              nextCompactRects[id] = {
+                x: win.x,
+                y: win.y,
+                width: win.width,
+                height: win.height,
+              };
+            }
+            return {
+              ...baseWin,
+              ...getShowcaseWindowRect(id, bounds),
+            };
+          }
+
+          return baseWin;
+        });
+
+        return {
+          ...prev,
+          windows: nextWindows,
+          activeWindowId: id,
+          topZ: nextZ,
+          compactRects: nextCompactRects,
+        };
+      });
+    },
+    [readDesktopBounds]
+  );
+
+  const openApp = useCallback(
+    (id: AppId) => {
+      openAppInternal(id);
+    },
+    [openAppInternal]
+  );
 
   const closeWindow = useCallback((id: AppId) => {
     soundFx.playWindowClose();
     setDesktopState((prev) => {
+      const savedRect = prev.compactRects[id];
+      const nextCompactRects = { ...prev.compactRects };
+      delete nextCompactRects[id];
+
       const nextWindows = prev.windows.map((win) =>
         win.id === id
-          ? { ...win, isOpen: false, isMinimized: false, isMaximized: false }
+          ? {
+              ...win,
+              ...(savedRect ?? {}),
+              isOpen: false,
+              isMinimized: false,
+              isMaximized: false,
+            }
           : win
       );
       let nextActive = prev.activeWindowId;
@@ -437,6 +670,7 @@ export function XpDesktop({
         ...prev,
         windows: nextWindows,
         activeWindowId: nextActive,
+        compactRects: nextCompactRects,
       };
     });
   }, []);
@@ -467,6 +701,7 @@ export function XpDesktop({
     setDesktopState((prev) => {
       const nextZ = prev.topZ + 1;
       return {
+        ...prev,
         windows: prev.windows.map((win) =>
           win.id === id
             ? {
@@ -512,13 +747,48 @@ export function XpDesktop({
     setWallpaperIndex((prev) => (prev + 1) % WALLPAPERS.length);
   }, []);
 
+  useEffect(() => {
+    if (!launchAppSignal) return;
+    if (lastLaunchSeqRef.current === launchAppSignal.seq) return;
+
+    const timerId = window.setTimeout(() => {
+      if (lastLaunchSeqRef.current === launchAppSignal.seq) return;
+      lastLaunchSeqRef.current = launchAppSignal.seq;
+      openAppInternal(launchAppSignal.appId, { forceShowcaseFit: true });
+    }, 0);
+    return () => window.clearTimeout(timerId);
+  }, [launchAppSignal, openAppInternal]);
+
+  useEffect(() => {
+    if (
+      switchWallpaperSignal === undefined ||
+      switchWallpaperSignal <= 0 ||
+      lastWallpaperSeqRef.current === switchWallpaperSignal
+    ) {
+      return;
+    }
+
+    const timerId = window.setTimeout(() => {
+      if (lastWallpaperSeqRef.current === switchWallpaperSignal) return;
+      lastWallpaperSeqRef.current = switchWallpaperSignal;
+      handleSwitchWallpaper();
+    }, 0);
+    return () => window.clearTimeout(timerId);
+  }, [switchWallpaperSignal, handleSwitchWallpaper]);
+
   const handleResetDesktop = useCallback(() => {
     soundFx.playXpStartup();
-    setDesktopState(createInitialDesktopState());
+    const initial = createInitialDesktopState();
+    const bounds = readDesktopBounds();
+    setDesktopState(
+      isZoomedRef.current && bounds.width >= FULLSCREEN_SHOWCASE_MIN_WIDTH
+        ? fitStateToShowcase(initial, bounds)
+        : initial
+    );
     setWallpaperIndex(0);
     setSelectedIconId(null);
     setStartMenuOpen(false);
-  }, []);
+  }, [readDesktopBounds]);
 
   const handleMinesweeperSound = useCallback(
     (kind: "click" | "flag" | "win" | "lose") => {

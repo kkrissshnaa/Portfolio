@@ -1,1 +1,183 @@
 @import "tailwindcss";
+
+@theme inline {
+  --font-sans: "Tahoma", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont,
+    sans-serif;
+  --font-mono: "Consolas", "Cascadia Mono", "JetBrains Mono", ui-monospace,
+    SFMono-Regular, Menlo, Monaco, monospace;
+}
+
+:root {
+  color-scheme: dark;
+  --xp-font-ui: "Tahoma", "Segoe UI", Verdana, sans-serif;
+  --xp-font-mono: "Consolas", "Cascadia Mono", ui-monospace, SFMono-Regular,
+    Menlo, monospace;
+  --indie-room-bg: #0e0b16;
+  --indie-hud-bg: rgba(22, 18, 32, 0.88);
+  --indie-hud-border: #3d3451;
+  --xp-face: #ece9d8;
+  --xp-highlight: #ffffff;
+  --xp-shadow: #aca899;
+  --xp-dark-shadow: #716f64;
+  --xp-luna-blue: #0054e3;
+}
+
+html,
+body {
+  background-color: var(--indie-room-bg);
+  font-family: var(--font-sans);
+  text-rendering: optimizeLegibility;
+}
+
+/* Crisp retro font & XP 3D bevel helpers */
+.font-xp {
+  font-family: var(--xp-font-ui);
+}
+
+.xp-bevel-raised {
+  border-top: 1px solid var(--xp-highlight);
+  border-left: 1px solid var(--xp-highlight);
+  border-right: 1px solid var(--xp-dark-shadow);
+  border-bottom: 1px solid var(--xp-dark-shadow);
+  box-shadow: inset -1px -1px 0 var(--xp-shadow);
+}
+
+.xp-bevel-sunken {
+  border-top: 1px solid var(--xp-dark-shadow);
+  border-left: 1px solid var(--xp-dark-shadow);
+  border-right: 1px solid var(--xp-highlight);
+  border-bottom: 1px solid var(--xp-highlight);
+  box-shadow: inset 1px 1px 0 var(--xp-shadow);
+}
+
+.xp-pixel-crisp,
+.pixelated {
+  image-rendering: pixelated;
+}
+
+/* Crisp retro Windows XP scrollbars inside the hosted OS */
+.xp-desktop-scope * {
+  scrollbar-width: thin;
+  scrollbar-color: #b7b3a4 #ebe8dc;
+}
+
+.xp-desktop-scope *::-webkit-scrollbar {
+  width: 13px;
+  height: 13px;
+}
+
+.xp-desktop-scope *::-webkit-scrollbar-track {
+  background: #ebe8dc;
+  border-left: 1px solid #d5d1c3;
+}
+
+.xp-desktop-scope *::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #f3f1e8 0%, #dcd8c8 50%, #c9c4b3 100%);
+  border-top: 1px solid #ffffff;
+  border-left: 1px solid #ffffff;
+  border-right: 1px solid #8a867a;
+  border-bottom: 1px solid #8a867a;
+  border-radius: 2px;
+}
+
+.xp-desktop-scope *::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #fbfaf5 0%, #e6e2d3 50%, #d4cfc0 100%);
+}
+
+.xp-desktop-scope *::-webkit-scrollbar-corner {
+  background: #ece9d8;
+}
+
+/* Dark CRT console scrollbar inside Command Prompt */
+.xp-desktop-scope section[aria-label*="cmd.exe"] * {
+  scrollbar-color: #3f4656 #12141a;
+}
+
+.xp-desktop-scope section[aria-label*="cmd.exe"] *::-webkit-scrollbar-track {
+  background: #12141a;
+  border-left: 1px solid #242935;
+}
+
+.xp-desktop-scope section[aria-label*="cmd.exe"] *::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #3c4354 0%, #2c3140 100%);
+  border: 1px solid #4d566b;
+}
+
+/* Subtle indie-game ambient animations */
+@keyframes steamFloat {
+  0% {
+    transform: translate3d(0, 0, 0) scale(0.92);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(2px, -9px, 0) scale(1.06);
+    opacity: 0.28;
+  }
+  100% {
+    transform: translate3d(-1px, -18px, 0) scale(0.95);
+    opacity: 0.06;
+  }
+}
+
+@keyframes hudPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.55;
+    transform: scale(0.88);
+  }
+}
+
+@keyframes starTwinkle {
+  0%,
+  100% {
+    opacity: 0.92;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.35;
+    transform: scale(0.82);
+  }
+}
+
+@keyframes cozyGlow {
+  0%,
+  100% {
+    opacity: 0.84;
+    filter: brightness(1);
+  }
+  50% {
+    opacity: 1;
+    filter: brightness(1.08);
+  }
+}
+
+.animate-steam-float {
+  animation: steamFloat 3.6s ease-in-out infinite;
+}
+
+.animate-hud-pulse {
+  animation: hudPulse 2.4s ease-in-out infinite;
+}
+
+.animate-star-twinkle {
+  animation: starTwinkle 3.2s ease-in-out infinite;
+}
+
+.animate-cozy-glow {
+  animation: cozyGlow 2.8s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

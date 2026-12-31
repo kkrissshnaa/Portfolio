@@ -1,0 +1,145 @@
+.pixelSprite {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+@keyframes fireplaceSteps {
+  from {
+    transform: translate3d(0%, 0, 0);
+  }
+  to {
+    transform: translate3d(-100%, 0, 0);
+  }
+}
+
+.fireplaceSheet {
+  width: 1200%;
+  height: 100%;
+  max-width: none;
+  animation: fireplaceSteps 1.2s steps(12) infinite;
+  will-change: transform;
+}
+
+.fireplacePaused {
+  animation-play-state: paused;
+}
+
+@keyframes fireGlowFlicker {
+  0%,
+  100% {
+    opacity: 0.78;
+    transform: scale(1);
+  }
+  33% {
+    opacity: 0.94;
+    transform: scale(1.04);
+  }
+  66% {
+    opacity: 0.72;
+    transform: scale(0.97);
+  }
+}
+
+.fireLightCone {
+  animation: fireGlowFlicker 1.9s ease-in-out infinite;
+}
+
+@keyframes steamPixelRise {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.85);
+  }
+  20% {
+    opacity: 0.78;
+  }
+  75% {
+    opacity: 0.42;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(3px, -18px, 0) scale(1.1);
+  }
+}
+
+.steamWisp {
+  animation: steamPixelRise 2.4s steps(8) infinite;
+}
+
+@keyframes crtScreenGlow {
+  0%,
+  100% {
+    opacity: 0.52;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+.crtGlow {
+  animation: crtScreenGlow 2.6s ease-in-out infinite;
+}
+
+@keyframes katanaGlintSweep {
+  0% {
+    opacity: 0;
+    transform: translate3d(-26px, -6px, 0) rotate(-25deg);
+  }
+  30% {
+    opacity: 0.95;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(52px, 18px, 0) rotate(-25deg);
+  }
+}
+
+.katanaGlint {
+  animation: katanaGlintSweep 0.68s ease-out forwards;
+}
+
+@keyframes rugSparklePop {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 4px, 0) scale(0.4);
+  }
+  35% {
+    opacity: 1;
+    transform: translate3d(0, -4px, 0) scale(1.2);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(0, -14px, 0) scale(0.7);
+  }
+}
+
+.rugSparkle {
+  animation: rugSparklePop 0.85s ease-out forwards;
+}
+
+@keyframes fairyBulbPulse {
+  0%,
+  100% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  50% {
+    opacity: 0.36;
+    transform: scale(0.84);
+  }
+}
+
+.fairyBulbTwinkle {
+  animation: fairyBulbPulse 2.1s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fireplaceSheet,
+  .fireLightCone,
+  .steamWisp,
+  .crtGlow,
+  .katanaGlint,
+  .rugSparkle,
+  .fairyBulbTwinkle {
+    animation: none !important;
+  }
+}
