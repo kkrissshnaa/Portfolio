@@ -16,12 +16,19 @@ import { RecycleBinApp } from "./apps/RecycleBinApp";
 import { SkillsApp } from "./apps/SkillsApp";
 import { TerminalApp, type VirtualKeySignal } from "./apps/TerminalApp";
 
+export interface LaunchAppSignal {
+  appId: AppId;
+  seq: number;
+}
+
 export interface XpDesktopProps {
   isZoomed?: boolean;
   onToggleZoom?: () => void;
   isMuted?: boolean;
   onToggleMute?: () => void;
   virtualKeySignal?: VirtualKeySignal | null;
+  launchAppSignal?: LaunchAppSignal | null;
+  switchWallpaperSignal?: number;
   className?: string;
 }
 
@@ -312,6 +319,8 @@ export function XpDesktop({
   isMuted,
   onToggleMute,
   virtualKeySignal = null,
+  launchAppSignal = null,
+  switchWallpaperSignal,
   className = "",
 }: XpDesktopProps) {
   const desktopRef = useRef<HTMLDivElement | null>(null);
@@ -337,6 +346,8 @@ export function XpDesktop({
   );
   const [recycleCount, setRecycleCount] = useState<number>(6);
   const lastIconPointerTypeRef = useRef<string>("mouse");
+  const lastLaunchSeqRef = useRef<number | null>(null);
+  const lastWallpaperSeqRef = useRef<number>(0);
 
   const effectiveMuted = isMuted !== undefined ? isMuted : internalMuted;
 
@@ -349,10 +360,13 @@ export function XpDesktop({
     if (!el) return;
 
     const updateSize = () => {
-      setDesktopSize({
-        width: el.clientWidth,
-        height: el.clientHeight,
-      });
+      const width = el.clientWidth;
+      const height = el.clientHeight;
+      setDesktopSize((prev) =>
+        prev.width === width && prev.height === height
+          ? prev
+          : { width, height }
+      );
     };
 
     updateSize();
@@ -511,6 +525,35 @@ export function XpDesktop({
     soundFx.playMouseClick(0);
     setWallpaperIndex((prev) => (prev + 1) % WALLPAPERS.length);
   }, []);
+
+  useEffect(() => {
+    if (!launchAppSignal) return;
+    if (lastLaunchSeqRef.current === launchAppSignal.seq) return;
+
+    const timerId = window.setTimeout(() => {
+      if (lastLaunchSeqRef.current === launchAppSignal.seq) return;
+      lastLaunchSeqRef.current = launchAppSignal.seq;
+      openApp(launchAppSignal.appId);
+    }, 0);
+    return () => window.clearTimeout(timerId);
+  }, [launchAppSignal, openApp]);
+
+  useEffect(() => {
+    if (
+      switchWallpaperSignal === undefined ||
+      switchWallpaperSignal <= 0 ||
+      lastWallpaperSeqRef.current === switchWallpaperSignal
+    ) {
+      return;
+    }
+
+    const timerId = window.setTimeout(() => {
+      if (lastWallpaperSeqRef.current === switchWallpaperSignal) return;
+      lastWallpaperSeqRef.current = switchWallpaperSignal;
+      handleSwitchWallpaper();
+    }, 0);
+    return () => window.clearTimeout(timerId);
+  }, [switchWallpaperSignal, handleSwitchWallpaper]);
 
   const handleResetDesktop = useCallback(() => {
     soundFx.playXpStartup();

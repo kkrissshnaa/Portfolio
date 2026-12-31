@@ -5,6 +5,7 @@ import React, { useId, useState } from "react";
 export interface IsometricMonitorProps {
   children: React.ReactNode;
   isZoomed?: boolean;
+  isFullscreen?: boolean;
   onToggleZoom?: () => void;
   powerOn?: boolean;
   onTogglePower?: () => void;
@@ -13,11 +14,13 @@ export interface IsometricMonitorProps {
 /**
  * 2.5D isometric-framed ultrawide monitor housing the interactive XP desktop
  * inside an aspect-[21/10] viewport, complete with sculpted stand, chin
- * power LED, scanline/gloss toggle, and zoom-to-screen control.
+ * power LED, scanline/gloss toggle, zoom-to-screen control, and seamless
+ * bezel-free fullscreen showcase mode.
  */
 export function IsometricMonitor({
   children,
   isZoomed = false,
+  isFullscreen = false,
   onToggleZoom,
   powerOn = true,
   onTogglePower,
@@ -28,60 +31,90 @@ export function IsometricMonitor({
   const baseGradId = `standBase-${uid}`;
 
   return (
-    <div className="relative flex flex-col items-center w-full select-none">
+    <div
+      className={
+        isFullscreen
+          ? "relative flex flex-col flex-1 min-h-0 w-full h-full select-none"
+          : "relative flex flex-col items-center w-full select-none"
+      }
+    >
       {/* Ambient screen backlight halo */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute -inset-4 rounded-2xl transition-opacity duration-500 ${
-          powerOn ? "opacity-100" : "opacity-0"
-        }`}
-        style={{
-          background:
-            "radial-gradient(ellipse at 50% 45%, rgba(56, 189, 248, 0.24) 0%, rgba(251, 146, 60, 0.08) 45%, rgba(15, 23, 42, 0) 75%)",
-        }}
-      />
+      {!isFullscreen && (
+        <div
+          aria-hidden="true"
+          className={`pointer-events-none absolute -inset-4 rounded-2xl transition-opacity duration-500 ${
+            powerOn ? "opacity-100" : "opacity-0"
+          }`}
+          style={{
+            background:
+              "radial-gradient(ellipse at 50% 45%, rgba(56, 189, 248, 0.24) 0%, rgba(251, 146, 60, 0.08) 45%, rgba(15, 23, 42, 0) 75%)",
+          }}
+        />
+      )}
 
       {/* 2.5D Isometric Monitor Top Roof Bevel */}
-      <div className="relative w-[96.5%] h-2 sm:h-2.5 pointer-events-none z-10">
-        <svg
-          viewBox="0 0 800 16"
-          preserveAspectRatio="none"
-          className="w-full h-full block"
-        >
-          <polygon
-            points="14,0 786,0 800,16 0,16"
-            fill="#362f46"
-            stroke="#0d0a14"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-          <line
-            x1="16"
-            y1="3"
-            x2="784"
-            y2="3"
-            stroke="#5a4f73"
-            strokeWidth="1.5"
-            strokeOpacity="0.65"
-          />
-        </svg>
-      </div>
+      {!isFullscreen && (
+        <div className="relative w-[96.5%] h-2 sm:h-2.5 pointer-events-none z-10">
+          <svg
+            viewBox="0 0 800 16"
+            preserveAspectRatio="none"
+            className="w-full h-full block"
+          >
+            <polygon
+              points="14,0 786,0 800,16 0,16"
+              fill="#362f46"
+              stroke="#0d0a14"
+              strokeWidth="2"
+              strokeLinejoin="round"
+            />
+            <line
+              x1="16"
+              y1="3"
+              x2="784"
+              y2="3"
+              stroke="#5a4f73"
+              strokeWidth="1.5"
+              strokeOpacity="0.65"
+            />
+          </svg>
+        </div>
+      )}
 
       {/* Main Monitor Bezel Frame */}
       <div
-        className="relative z-10 w-full rounded-b-lg rounded-t-[3px] bg-[#221d2d] p-[5px] sm:p-[7px] pb-0 border-2 border-[#0d0a14]"
-        style={{
-          boxShadow:
-            "inset 1px 1px 0 rgba(255, 224, 178, 0.14), inset -2px -2px 0 rgba(8, 6, 12, 0.65), 0 18px 34px rgba(6, 4, 12, 0.72)",
-        }}
+        className={
+          isFullscreen
+            ? "relative z-10 w-full h-full flex flex-col flex-1 min-h-0"
+            : "relative z-10 w-full rounded-b-lg rounded-t-[3px] bg-[#221d2d] p-[5px] sm:p-[7px] pb-0 border-2 border-[#0d0a14]"
+        }
+        style={
+          isFullscreen
+            ? undefined
+            : {
+                boxShadow:
+                  "inset 1px 1px 0 rgba(255, 224, 178, 0.14), inset -2px -2px 0 rgba(8, 6, 12, 0.65), 0 18px 34px rgba(6, 4, 12, 0.72)",
+              }
+        }
       >
         {/* Inner Recessed Screen Bezel */}
-        <div className="relative w-full rounded-[4px] bg-[#0c0a12] p-[3px] sm:p-[4px] border border-[#14101d] shadow-[inset_0_2px_6px_rgba(0,0,0,0.9)]">
-          {/* Ultrawide 21:10 Interactive Screen Viewport */}
-          <div className="relative w-full aspect-[21/10] overflow-hidden rounded-[2px] bg-[#091529]">
-            {/* Hosted OS Content — stays mounted so app state persists across standby */}
+        <div
+          className={
+            isFullscreen
+              ? "relative w-full h-full flex flex-col flex-1 min-h-0"
+              : "relative w-full rounded-[4px] bg-[#0c0a12] p-[3px] sm:p-[4px] border border-[#14101d] shadow-[inset_0_2px_6px_rgba(0,0,0,0.9)]"
+          }
+        >
+          {/* Interactive Screen Viewport (21:10 on Desk, Unconstrained in Fullscreen) */}
+          <div
+            className={
+              isFullscreen
+                ? "relative w-full h-full flex flex-col flex-1 min-h-0 overflow-hidden rounded-[4px] border border-[#2f2844] bg-[#091529] shadow-[0_12px_40px_rgba(0,0,0,0.75)]"
+                : "relative w-full aspect-[21/10] overflow-hidden rounded-[2px] bg-[#091529]"
+            }
+          >
+            {/* Hosted OS Content — stays mounted so app state persists across standby & view modes */}
             <div
-              className={`relative w-full h-full transition-opacity duration-300 ${
+              className={`relative w-full h-full flex-1 min-h-0 transition-opacity duration-300 ${
                 powerOn ? "opacity-100" : "opacity-0 pointer-events-none"
               }`}
             >
@@ -107,8 +140,8 @@ export function IsometricMonitor({
               </div>
             )}
 
-            {/* Subtle Scanline + Glass Specular Gloss Overlay */}
-            {powerOn && scanlinesOn && (
+            {/* Subtle Scanline + Glass Specular Gloss Overlay (Desk Monitor Only) */}
+            {!isFullscreen && powerOn && scanlinesOn && (
               <div
                 aria-hidden="true"
                 className="pointer-events-none absolute inset-0 z-40"
@@ -119,19 +152,22 @@ export function IsometricMonitor({
                 }}
               />
             )}
-            <div
-              aria-hidden="true"
-              className="pointer-events-none absolute inset-0 z-40"
-              style={{
-                background:
-                  "linear-gradient(118deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.015) 28%, transparent 48%, rgba(0,0,0,0.16) 100%)",
-              }}
-            />
+            {!isFullscreen && (
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 z-40"
+                style={{
+                  background:
+                    "linear-gradient(118deg, rgba(255,255,255,0.06) 0%, rgba(255,255,255,0.015) 28%, transparent 48%, rgba(0,0,0,0.16) 100%)",
+                }}
+              />
+            )}
           </div>
         </div>
 
         {/* Monitor Chin with Brand Badge, Scanline Toggle, Zoom & Power LED */}
-        <div className="relative flex items-center justify-between px-2 sm:px-3 py-1 sm:py-1.5 bg-gradient-to-b from-[#272134] to-[#1c1726]">
+        {!isFullscreen && (
+          <div className="relative flex items-center justify-between px-2 sm:px-3 py-1 sm:py-1.5 bg-gradient-to-b from-[#272134] to-[#1c1726]">
           {/* Left: Model Label + Acoustic Grille */}
           <div className="flex items-center gap-2">
             <span className="inline-flex items-center gap-1.5 font-mono text-[9px] sm:text-[10px] font-bold tracking-[0.16em] text-[#a79cc0]">
@@ -220,16 +256,18 @@ export function IsometricMonitor({
               </span>
             </button>
           </div>
-        </div>
+          </div>
+        )}
       </div>
 
       {/* Sculpted Metallic / Matte Isometric Stand Neck & Base */}
-      <div
-        aria-hidden="true"
-        className={`relative w-[36%] pointer-events-none transition-all duration-500 overflow-visible ${
-          isZoomed ? "opacity-0 max-h-0 -mt-2" : "opacity-100 max-h-24"
-        }`}
-      >
+      {!isFullscreen && (
+        <div
+          aria-hidden="true"
+          className={`relative w-[36%] pointer-events-none transition-all duration-500 overflow-visible ${
+            isZoomed ? "opacity-0 max-h-0 -mt-2" : "opacity-100 max-h-24"
+          }`}
+        >
         <svg viewBox="0 0 300 66" className="w-full h-auto block overflow-visible">
           <defs>
             <linearGradient id={neckGradId} x1="0" y1="0" x2="1" y2="0">
@@ -317,7 +355,8 @@ export function IsometricMonitor({
           {/* Neck-to-base collar shadow */}
           <ellipse cx="150" cy="40" rx="30" ry="4" fill="#130f1b" />
         </svg>
-      </div>
+        </div>
+      )}
     </div>
   );
 }
