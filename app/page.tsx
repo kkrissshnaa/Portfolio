@@ -125,11 +125,10 @@ export default function HomePage() {
                 onClick={() => handleSelectViewMode("desk")}
                 aria-pressed={isDesk}
                 title="Show desk setup with interactive keyboard, mouse, and XP monitor"
-                className={`rounded-[4px] px-2 py-1 font-mono text-[10px] font-bold tracking-[0.06em] transition-colors cursor-pointer ${
-                  isDesk
+                className={`rounded-[4px] px-2 py-1 font-mono text-[10px] font-bold tracking-[0.06em] transition-colors cursor-pointer ${isDesk
                     ? "bg-amber-500/22 text-amber-100 ring-1 ring-amber-400/60"
                     : "text-slate-300 hover:bg-white/5 hover:text-white"
-                }`}
+                  }`}
               >
                 Desk Setup
               </button>
@@ -139,11 +138,10 @@ export default function HomePage() {
                 onClick={() => handleSelectViewMode("room")}
                 aria-pressed={isRoom}
                 title="Hide desk peripherals to explore the full 2.5D isometric room"
-                className={`rounded-[4px] px-2 py-1 font-mono text-[10px] font-bold tracking-[0.06em] transition-colors cursor-pointer ${
-                  isRoom
+                className={`rounded-[4px] px-2 py-1 font-mono text-[10px] font-bold tracking-[0.06em] transition-colors cursor-pointer ${isRoom
                     ? "bg-teal-500/22 text-teal-100 ring-1 ring-teal-400/60"
                     : "text-slate-300 hover:bg-white/5 hover:text-white"
-                }`}
+                  }`}
               >
                 Room View
               </button>
@@ -153,11 +151,10 @@ export default function HomePage() {
                 onClick={() => handleSelectViewMode("fullscreen")}
                 aria-pressed={isFullscreen}
                 title="Open full-viewport Windows XP Portfolio OS showcase"
-                className={`rounded-[4px] px-2 py-1 font-mono text-[10px] font-bold tracking-[0.06em] transition-colors cursor-pointer ${
-                  isFullscreen
+                className={`rounded-[4px] px-2 py-1 font-mono text-[10px] font-bold tracking-[0.06em] transition-colors cursor-pointer ${isFullscreen
                     ? "bg-sky-500/25 text-sky-100 ring-1 ring-sky-400/65"
                     : "text-amber-200/95 hover:bg-white/5 hover:text-amber-100"
-                }`}
+                  }`}
               >
                 Fullscreen OS
               </button>
@@ -172,11 +169,10 @@ export default function HomePage() {
                   ? "Unmute tactile desk & OS audio"
                   : "Mute tactile desk & OS audio"
               }
-              className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.08em] shadow-[0_6px_18px_rgba(5,4,10,0.65)] backdrop-blur-sm transition-colors cursor-pointer ${
-                isMuted
+              className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.08em] shadow-[0_6px_18px_rgba(5,4,10,0.65)] backdrop-blur-sm transition-colors cursor-pointer ${isMuted
                   ? "border-[#3c344f] bg-[#161220]/90 text-slate-400 hover:border-slate-500/60 hover:text-slate-200"
                   : "border-[#3d4d58] bg-[#161220]/90 text-teal-200 hover:border-teal-400/60 hover:bg-[#1a1829]"
-              }`}
+                }`}
             >
               <svg
                 viewBox="0 0 16 16"
@@ -221,9 +217,8 @@ export default function HomePage() {
           </div>
 
           <p
-            className={`hidden sm:block rounded px-1.5 py-0.5 font-mono text-[9.5px] tracking-[0.04em] text-slate-300/75 transition-opacity duration-300 ${
-              isFullscreen ? "opacity-0" : "opacity-100"
-            }`}
+            className={`hidden sm:block rounded px-1.5 py-0.5 font-mono text-[9.5px] tracking-[0.04em] text-slate-300/75 transition-opacity duration-300 ${isFullscreen ? "opacity-0" : "opacity-100"
+              }`}
           >
             {isRoom
               ? "Click interactive room props (PC, bookcase, art, chest)"
@@ -232,7 +227,7 @@ export default function HomePage() {
         </div>
       </header>
 
-      {/* Interactive 2.5D Isometric Desk + Room + Hosted Windows XP Portfolio OS */}
+      {/* Interactive 2.5D Isometric Desk + Room + Hosted Windows XP Portfolio OS*/}
       <IsometricDeskScene
         viewMode={viewMode}
         onChangeViewMode={handleChangeViewMode}
