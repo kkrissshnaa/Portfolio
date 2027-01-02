@@ -1,11 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ROOM_PROPS, type RoomPropId, type RoomSpriteMeta } from "@/lib/roomAssets";
 import styles from "./RoomScene.module.css";
 import {
   computeGroundedLayout,
+  MANSION_PROP_LAYOUT,
   rectToPctStyle,
   STAGE_H,
   STAGE_W,
@@ -45,11 +46,22 @@ interface PlacedPropProps {
   ariaPressed?: boolean;
   spriteClassName?: string;
   spriteFilter?: string;
+  spriteWrapperClassName?: string;
+  onSpriteAnimationEnd?: () => void;
   glowRingClassName?: string;
   hitboxOverride?: StageRect;
   onHoverItem: (item: HoveredPropInfo | null) => void;
   onClick: () => void;
   children?: React.ReactNode;
+}
+
+function PixelReticleOverlay({ insetClass = "-inset-[5px]" }: { insetClass?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute ${insetClass} opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 ${styles.pixelReticle}`}
+    />
+  );
 }
 
 function GroundedInteractiveProp({
@@ -64,7 +76,9 @@ function GroundedInteractiveProp({
   ariaPressed,
   spriteClassName = "",
   spriteFilter,
-  glowRingClassName = "group-hover:ring-2 group-hover:ring-amber-300/75 group-hover:bg-amber-200/5",
+  spriteWrapperClassName = "",
+  onSpriteAnimationEnd,
+  glowRingClassName = "group-hover:bg-amber-200/8",
   hitboxOverride,
   onHoverItem,
   onClick,
@@ -102,7 +116,8 @@ function GroundedInteractiveProp({
       {/* Sprite Layer */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute"
+        onAnimationEnd={onSpriteAnimationEnd}
+        className={`pointer-events-none absolute ${spriteWrapperClassName}`}
         style={{
           ...rectToPctStyle(layout.spriteRect),
           zIndex,
@@ -122,7 +137,7 @@ function GroundedInteractiveProp({
         {children}
       </div>
 
-      {/* Accessible Hitbox Tightly Fitted to Opaque Pixels */}
+      {/* Accessible Hitbox Tightly Fitted to Opaque Pixels + Pixel Corner Reticle */}
       <button
         type="button"
         onClick={onClick}
@@ -148,12 +163,14 @@ function GroundedInteractiveProp({
         onBlur={() => onHoverItem(null)}
         aria-label={ariaLabel}
         aria-pressed={ariaPressed}
-        className={`group pointer-events-auto absolute cursor-pointer rounded-[4px] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${glowRingClassName}`}
+        className={`group pointer-events-auto absolute cursor-pointer rounded-[2px] transition-all duration-200 focus-visible:outline-none ${glowRingClassName}`}
         style={{
           ...rectToPctStyle(hitbox),
           zIndex: zIndex + 1,
         }}
-      />
+      >
+        <PixelReticleOverlay />
+      </button>
     </>
   );
 }
@@ -163,6 +180,34 @@ function GroundedInteractiveProp({
  * alignment, 12-frame `steps(12)` animated fireplace, pixel steam, hero Workstation PC
  * CRT highlight, and crisp pixel hover tooltips.
  */
+function useTransientAnimation() {
+  const [active, setActive] = useState(false);
+  const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
+
+  const trigger = () => {
+    setActive(false);
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+    }
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      setActive(true);
+    });
+  };
+
+  const reset = () => setActive(false);
+
+  return { active, trigger, reset };
+}
+
 export function RoomPropsLayer({
   fireplaceLit,
   lampOn,
@@ -175,6 +220,8 @@ export function RoomPropsLayer({
   onHoverItem,
   onTriggerProp,
 }: RoomPropsLayerProps) {
+  const chairBounce = useTransientAnimation();
+  const globeSpin = useTransientAnimation();
   // Rug: hero centerpiece on the honey-plank floor
   const rugMeta = ROOM_PROPS.rug_star_purple;
   const rugPos = { x: 620, y: 608, scale: 7.5 };
@@ -412,9 +459,11 @@ export function RoomPropsLayer({
         }
         onBlur={() => onHoverItem(null)}
         aria-label="Workstation PC — click to launch Fullscreen Desktop Showcase"
-        className="group pointer-events-auto absolute z-[41] cursor-pointer rounded-md ring-1 ring-cyan-300/45 shadow-[0_0_12px_rgba(56,189,248,0.22)] transition-all duration-200 hover:ring-2 hover:ring-cyan-300 hover:bg-cyan-300/10 hover:shadow-[0_0_22px_rgba(56,189,248,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+        className="group pointer-events-auto absolute z-[41] cursor-pointer rounded-md ring-1 ring-cyan-300/45 shadow-[0_0_12px_rgba(56,189,248,0.22)] transition-all duration-200 hover:bg-cyan-300/10 hover:shadow-[0_0_22px_rgba(56,189,248,0.6)] focus-visible:outline-none"
         style={rectToPctStyle(pcLayout.hitboxRect)}
-      />
+      >
+        <PixelReticleOverlay insetClass="-inset-[6px]" />
+      </button>
 
       {/* 9. Animated 12-Frame Cozy Stone Fireplace (10fps steps(12) on 3x 64x64 sprite box) */}
       {fireplaceMeta.shadow && (
@@ -506,9 +555,11 @@ export function RoomPropsLayer({
         onBlur={() => onHoverItem(null)}
         aria-label={`Cozy Stone Fireplace (currently ${fireplaceLit ? "lit" : "embers"})`}
         aria-pressed={fireplaceLit}
-        className="pointer-events-auto absolute z-[42] cursor-pointer rounded-md border border-transparent transition-all duration-200 hover:border-orange-300/70 hover:bg-orange-400/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300"
+        className="group pointer-events-auto absolute z-[42] cursor-pointer rounded-md border border-transparent transition-all duration-200 hover:bg-orange-400/8 focus-visible:outline-none"
         style={rectToPctStyle(fireplaceHitbox)}
-      />
+      >
+        <PixelReticleOverlay insetClass="-inset-[6px]" />
+      </button>
 
       {/* 10. Monstera Plant */}
       <GroundedInteractiveProp
@@ -636,6 +687,44 @@ export function RoomPropsLayer({
         </div>
       </GroundedInteractiveProp>
 
+      {/* 15. Study Armchair (Mansion Study — front-right beside Starlight Rug) */}
+      <GroundedInteractiveProp
+        meta={ROOM_PROPS.mansion_armchair}
+        anchorX={MANSION_PROP_LAYOUT.mansion_armchair.anchorX}
+        anchorY={MANSION_PROP_LAYOUT.mansion_armchair.anchorY}
+        scale={MANSION_PROP_LAYOUT.mansion_armchair.scale}
+        zIndex={MANSION_PROP_LAYOUT.mansion_armchair.zIndex}
+        spriteFilter="brightness(0.84) saturate(0.95)"
+        spriteWrapperClassName={chairBounce.active ? styles.chairSettleBounce : ""}
+        onSpriteAnimationEnd={chairBounce.reset}
+        hint="Fireside reading spot — Click to settle in"
+        ariaLabel="Study Armchair — fireside reading chair beside the starlight rug"
+        onHoverItem={onHoverItem}
+        onClick={() => {
+          chairBounce.trigger();
+          onTriggerProp("mansion_armchair");
+        }}
+      />
+
+      {/* 16. Antique Study Globe (Mansion Study — right floor corner beside Katana & Bookcase) */}
+      <GroundedInteractiveProp
+        meta={ROOM_PROPS.mansion_globe}
+        anchorX={MANSION_PROP_LAYOUT.mansion_globe.anchorX}
+        anchorY={MANSION_PROP_LAYOUT.mansion_globe.anchorY}
+        scale={MANSION_PROP_LAYOUT.mansion_globe.scale}
+        zIndex={MANSION_PROP_LAYOUT.mansion_globe.zIndex}
+        spriteFilter="brightness(0.86) saturate(0.95)"
+        spriteWrapperClassName={globeSpin.active ? styles.globeSpinBounce : ""}
+        onSpriteAnimationEnd={globeSpin.reset}
+        hint="New Delhi · 28.6139° N, 77.2090° E — Click to spin"
+        ariaLabel="Antique Study Globe — click to inspect studio coordinates"
+        onHoverItem={onHoverItem}
+        onClick={() => {
+          globeSpin.trigger();
+          onTriggerProp("mansion_globe");
+        }}
+      />
+
       {/* Crisp Pixel Hover / Focus Tooltip */}
       {hoveredItem && (
         <div
@@ -647,11 +736,11 @@ export function RoomPropsLayer({
             top: `${(Math.max(hoveredItem.anchorY, 92) / STAGE_H) * 100}%`,
           }}
         >
-          <div className="whitespace-nowrap rounded-[4px] border border-amber-300/70 bg-[#120e1e]/95 px-2.5 py-1 shadow-[0_6px_18px_rgba(4,2,10,0.85)] backdrop-blur-sm">
-            <div className="font-mono text-[10px] font-bold tracking-[0.06em] text-amber-200">
+          <div className="whitespace-nowrap rounded-[2px] border-2 border-amber-300/75 bg-[#120e1e]/95 px-2.5 py-1.5 shadow-[0_6px_18px_rgba(4,2,10,0.88)] backdrop-blur-sm">
+            <div className="font-pixel-high text-[20px] leading-none tracking-[0.04em] text-amber-200">
               {hoveredItem.label}
             </div>
-            <div className="font-mono text-[9px] tracking-[0.03em] text-slate-200/90">
+            <div className="mt-0.5 font-m3x6 text-[16px] leading-none tracking-[0.02em] text-slate-200/95">
               {hoveredItem.hint}
             </div>
           </div>
