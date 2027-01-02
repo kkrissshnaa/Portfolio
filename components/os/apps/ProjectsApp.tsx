@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useMemo, useState } from "react";
+import Image from "next/image";
 import { PROJECTS, type ProjectItem } from "@/lib/portfolioData";
 
 export interface ProjectsAppProps {
@@ -28,7 +29,7 @@ function StatusBadge({ status }: { status: ProjectItem["status"] }) {
   const isShipped = status === "SHIPPED";
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-[2px] border px-1.5 py-0.5 font-mono text-[9.5px] font-bold tracking-wider ${
+      className={`inline-flex items-center gap-1 rounded-[2px] border px-1.5 py-0.5 font-pixel-mid text-[15px] leading-none font-bold tracking-wider ${
         isShipped
           ? "border-[#2D8A3E] bg-[#E3F8E7] text-[#185D25]"
           : "border-[#245EDC] bg-[#E4EEFF] text-[#103D9E]"
@@ -97,7 +98,15 @@ export function ProjectsApp({
       <div className="flex shrink-0 items-center gap-2 border-b border-[#ACA899] bg-[#ECE9D8] px-2 py-1 text-[11px]">
         <span className="shrink-0 font-semibold text-[#5B574D]">Address</span>
         <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-[2px] border border-[#7F9DB9] bg-white px-2 py-0.5 font-mono text-[10.5px] text-[#1B1B1B]">
-          <FolderGlyph active />
+          <Image
+            src="/assets/icons/apps/files.png"
+            alt=""
+            width={14}
+            height={14}
+            unoptimized
+            draggable={false}
+            className="pixelated h-3.5 w-3.5 shrink-0 object-contain"
+          />
           <span className="truncate">
             C:\Users\Krishna\Projects\{activeProject ? activeProject.title : ""}
           </span>
@@ -137,8 +146,17 @@ export function ProjectsApp({
           aria-label="Project list"
           className="flex w-[36%] max-w-[200px] min-w-[132px] shrink-0 flex-col overflow-y-auto border-r border-[#ACA899] bg-[#F7F6F0] p-1.5"
         >
-          <div className="mb-1 px-1 text-[10px] font-bold uppercase tracking-[0.04em] text-[#5D594E]">
-            Explorer Items
+          <div className="mb-1 flex items-center gap-1.5 px-1 text-[10px] font-bold uppercase tracking-[0.04em] text-[#5D594E]">
+            <Image
+              src="/assets/icons/essential/Briefcase.png"
+              alt=""
+              width={14}
+              height={14}
+              unoptimized
+              draggable={false}
+              className="pixelated h-3.5 w-3.5 shrink-0 object-contain"
+            />
+            <span>Explorer Items</span>
           </div>
           <div className="space-y-1">
             {filteredProjects.map((project) => {
@@ -167,7 +185,7 @@ export function ProjectsApp({
                       }`}
                     >
                       <span className="truncate">{project.year}</span>
-                      <span className="shrink-0 font-mono text-[8.5px] font-semibold">
+                      <span className="shrink-0 font-pixel-mid text-[13px] leading-none font-semibold">
                         {project.status}
                       </span>
                     </div>
@@ -187,7 +205,16 @@ export function ProjectsApp({
                 <div className="flex flex-wrap items-start justify-between gap-2">
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-[14.5px] font-bold text-[#0A246A]">
+                      <Image
+                        src="/assets/icons/essential/CD.png"
+                        alt=""
+                        width={16}
+                        height={16}
+                        unoptimized
+                        draggable={false}
+                        className="pixelated h-4 w-4 shrink-0 object-contain"
+                      />
+                      <h2 className="font-pixel-high text-[20px] leading-none font-bold text-[#0A246A]">
                         {activeProject.title}
                       </h2>
                       <StatusBadge status={activeProject.status} />
@@ -212,8 +239,17 @@ export function ProjectsApp({
                         href={activeProject.liveUrl}
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 rounded-[3px] border border-[#184EA8] bg-[#245EDC] px-2 py-1 text-[10.5px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] hover:bg-[#1E50C4]"
+                        className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#184EA8] bg-[#245EDC] px-2 py-1 text-[10.5px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] hover:bg-[#1E50C4]"
                       >
+                        <Image
+                          src="/assets/icons/apps/chrome.png"
+                          alt=""
+                          width={14}
+                          height={14}
+                          unoptimized
+                          draggable={false}
+                          className="pixelated h-3.5 w-3.5 shrink-0 object-contain"
+                        />
                         <span>Live Demo ↗</span>
                       </a>
                     )}

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 
 export interface MinesweeperAppProps {
   onPlaySound?: (kind: "click" | "flag" | "win" | "lose") => void;
@@ -384,27 +385,72 @@ export function MinesweeperApp({
 
         {/* Mode & Status Strip */}
         <div className="mb-2 flex items-center justify-between gap-2 text-[11px] text-[#222222]">
-          <button
-            type="button"
-            onClick={() => setFlagMode((prev) => !prev)}
-            aria-pressed={flagMode}
-            className={`flex items-center gap-1 rounded-[2px] border px-2 py-0.5 text-[10.5px] font-semibold cursor-pointer ${
-              flagMode
-                ? "border-[#808080] bg-[#DFDFDF] shadow-[inset_1px_1px_2px_rgba(0,0,0,0.2)]"
-                : "border-t-white border-l-white border-r-[#808080] border-b-[#808080] bg-[#D4D0C8] hover:bg-[#DFDCD5]"
-            }`}
-          >
-            <span>🚩</span>
-            <span>{flagMode ? "Flag Mode: ON" : "Flag Mode: OFF"}</span>
-          </button>
+          <div className="flex items-center gap-1.5">
+            <Image
+              src="/assets/icons/essential/Gamepad.png"
+              alt=""
+              width={16}
+              height={16}
+              unoptimized
+              draggable={false}
+              className="pixelated h-4 w-4 shrink-0 object-contain"
+            />
+            <button
+              type="button"
+              onClick={() => setFlagMode((prev) => !prev)}
+              aria-pressed={flagMode}
+              className={`flex items-center gap-1 rounded-[2px] border px-2 py-0.5 text-[10.5px] font-semibold cursor-pointer ${
+                flagMode
+                  ? "border-[#808080] bg-[#DFDFDF] shadow-[inset_1px_1px_2px_rgba(0,0,0,0.2)]"
+                  : "border-t-white border-l-white border-r-[#808080] border-b-[#808080] bg-[#D4D0C8] hover:bg-[#DFDCD5]"
+              }`}
+            >
+              <span>🚩</span>
+              <span>{flagMode ? "Flag Mode: ON" : "Flag Mode: OFF"}</span>
+            </button>
+          </div>
 
-          <span className="font-semibold text-[#333333]">
-            {status === "won"
-              ? `Cleared in ${elapsedSeconds}s!`
-              : status === "lost"
-              ? "Game Over"
-              : "9×9 · 10 Mines"}
-          </span>
+          {status === "won" ? (
+            <div
+              role="status"
+              className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#2D8A3E] bg-[#E3F8E7] px-1.5 py-0.5 text-[#165C1C]"
+            >
+              <Image
+                src="/assets/icons/essential/Trophy.png"
+                alt=""
+                width={16}
+                height={16}
+                unoptimized
+                draggable={false}
+                className="pixelated h-4 w-4 shrink-0 object-contain"
+              />
+              <span className="font-pixel-high text-[16px] leading-none font-bold">
+                Cleared in {elapsedSeconds}s!
+              </span>
+            </div>
+          ) : status === "lost" ? (
+            <div
+              role="status"
+              className="inline-flex items-center gap-1.5 rounded-[2px] border border-[#C9302C] bg-[#FFE8E8] px-1.5 py-0.5 text-[#9E1414]"
+            >
+              <Image
+                src="/assets/icons/essential/Skull.png"
+                alt=""
+                width={16}
+                height={16}
+                unoptimized
+                draggable={false}
+                className="pixelated h-4 w-4 shrink-0 object-contain"
+              />
+              <span className="font-pixel-high text-[16px] leading-none font-bold">
+                Game Over
+              </span>
+            </div>
+          ) : (
+            <span className="font-semibold text-[#333333]">
+              9×9 · 10 Mines
+            </span>
+          )}
         </div>
 
         {/* 9x9 Recessed Grid */}
