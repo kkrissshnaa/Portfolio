@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import Image from "next/image";
 import { RECYCLE_BIN_ITEMS, type RecycleBinItem } from "@/lib/portfolioData";
 
 export interface RecycleBinAppProps {
@@ -8,28 +9,37 @@ export interface RecycleBinAppProps {
   className?: string;
 }
 
-function FileTypeIcon({ type }: { type: string }) {
-  const lower = type.toLowerCase();
-  const accent = lower.includes("zip") || lower.includes("tar")
-    ? "#D98617"
-    : lower.includes("css")
-    ? "#245EDC"
-    : lower.includes("word")
-    ? "#1A4BA6"
-    : "#4F8A47";
+function FileTypeIcon({ type, name }: { type: string; name: string }) {
+  const lowerType = type.toLowerCase();
+  const lowerName = name.toLowerCase();
+
+  let iconSrc = "/assets/icons/essential/Document.png";
+  if (
+    lowerName.endsWith(".zip") ||
+    lowerName.endsWith(".tar") ||
+    lowerType.includes("zip") ||
+    lowerType.includes("tar") ||
+    lowerType.includes("archive")
+  ) {
+    iconSrc = "/assets/icons/apps/winrar.png";
+  } else if (
+    lowerName.endsWith(".doc") ||
+    lowerName.endsWith(".docx") ||
+    lowerType.includes("word")
+  ) {
+    iconSrc = "/assets/icons/apps/word.png";
+  }
 
   return (
-    <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-      <path
-        d="M3 1.8H10.2L13 4.6V14.2H3V1.8Z"
-        fill="#FFFFFF"
-        stroke="#6B7D99"
-        strokeWidth="1"
-      />
-      <path d="M10 1.8V4.8H13" fill="#DCEBFF" stroke="#6B7D99" strokeWidth="0.9" />
-      <rect x="4.5" y="7" width="7" height="1.5" rx="0.5" fill={accent} />
-      <rect x="4.5" y="10" width="5" height="1.2" rx="0.5" fill="#9CB2D4" />
-    </svg>
+    <Image
+      src={iconSrc}
+      alt=""
+      width={16}
+      height={16}
+      unoptimized
+      draggable={false}
+      className="pixelated h-4 w-4 shrink-0 object-contain"
+    />
   );
 }
 
@@ -96,33 +106,71 @@ export function RecycleBinApp({
             type="button"
             disabled={!selectedItem}
             onClick={handleRestoreSelected}
-            className="rounded-[2px] border border-t-white border-l-white border-r-[#7A776D] border-b-[#7A776D] bg-[#E3DFD0] px-2 py-0.5 text-[10.5px] font-semibold hover:bg-[#EEECE2] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-[2px] border border-t-white border-l-white border-r-[#7A776D] border-b-[#7A776D] bg-[#E3DFD0] px-2 py-0.5 text-[10.5px] font-semibold hover:bg-[#EEECE2] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           >
-            Restore Selected
+            <Image
+              src="/assets/icons/essential/Restart.png"
+              alt=""
+              width={14}
+              height={14}
+              unoptimized
+              draggable={false}
+              className="pixelated h-3.5 w-3.5 shrink-0 object-contain"
+            />
+            <span>Restore Selected</span>
           </button>
 
           <button
             type="button"
             disabled={items.length === 0}
             onClick={handleEmptyBin}
-            className="rounded-[2px] border border-t-white border-l-white border-r-[#7A776D] border-b-[#7A776D] bg-[#E3DFD0] px-2 py-0.5 text-[10.5px] font-semibold text-[#9E1C0B] hover:bg-[#F9E7E4] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-[2px] border border-t-white border-l-white border-r-[#7A776D] border-b-[#7A776D] bg-[#E3DFD0] px-2 py-0.5 text-[10.5px] font-semibold text-[#9E1C0B] hover:bg-[#F9E7E4] disabled:opacity-45 disabled:cursor-not-allowed cursor-pointer"
           >
-            Empty Recycle Bin
+            <Image
+              src="/assets/icons/essential/Trashbin.png"
+              alt=""
+              width={14}
+              height={14}
+              unoptimized
+              draggable={false}
+              className="pixelated h-3.5 w-3.5 shrink-0 object-contain"
+            />
+            <span>Empty Recycle Bin</span>
           </button>
 
           {items.length < RECYCLE_BIN_ITEMS.length && (
             <button
               type="button"
               onClick={handleRestoreAll}
-              className="rounded-[2px] border border-[#245EDC] bg-[#EAF2FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#103D9E] hover:bg-[#D8E7FF] cursor-pointer"
+              className="inline-flex items-center gap-1 rounded-[2px] border border-[#245EDC] bg-[#EAF2FF] px-2 py-0.5 text-[10.5px] font-semibold text-[#103D9E] hover:bg-[#D8E7FF] cursor-pointer"
             >
-              Restore All
+              <Image
+                src="/assets/icons/essential/Restart.png"
+                alt=""
+                width={14}
+                height={14}
+                unoptimized
+                draggable={false}
+                className="pixelated h-3.5 w-3.5 shrink-0 object-contain"
+              />
+              <span>Restore All</span>
             </button>
           )}
         </div>
 
-        <span className="font-mono text-[10px] font-semibold text-[#4E4B42]">
-          {items.length} {items.length === 1 ? "object" : "objects"}
+        <span className="inline-flex items-center gap-1 font-mono text-[10px] font-semibold text-[#4E4B42]">
+          <Image
+            src="/assets/icons/essential/Trashbin.png"
+            alt=""
+            width={14}
+            height={14}
+            unoptimized
+            draggable={false}
+            className="pixelated h-3.5 w-3.5 shrink-0 object-contain"
+          />
+          <span>
+            {items.length} {items.length === 1 ? "object" : "objects"}
+          </span>
         </span>
       </div>
 
@@ -130,10 +178,15 @@ export function RecycleBinApp({
       <div className="min-h-0 flex-1 overflow-auto border-b border-[#ACA899] bg-white">
         {items.length === 0 ? (
           <div className="flex h-full flex-col items-center justify-center p-4 text-center">
-            <svg width="40" height="40" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path d="M4 4.5H12L11.2 13.5C11.1 14 10.7 14.3 10.2 14.3H5.8C5.3 14.3 4.9 14 4.8 13.5L4 4.5Z" fill="#EFF6FF" stroke="#2C66B8" strokeWidth="0.9" />
-              <path d="M3 4.5H13M6.2 4.5V3.1C6.2 2.7 6.5 2.4 6.9 2.4H9.1C9.5 2.4 9.8 2.7 9.8 3.1V4.5" stroke="#2C66B8" strokeWidth="0.9" />
-            </svg>
+            <Image
+              src="/assets/icons/essential/Trashbin.png"
+              alt=""
+              width={32}
+              height={32}
+              unoptimized
+              draggable={false}
+              className="pixelated h-8 w-8 shrink-0 object-contain"
+            />
             <p className="mt-2 text-[12px] font-bold text-[#14306B]">
               Recycle Bin is empty
             </p>
@@ -143,9 +196,18 @@ export function RecycleBinApp({
             <button
               type="button"
               onClick={handleRestoreAll}
-              className="mt-2.5 rounded-[3px] border border-[#1E4EA8] bg-[#245EDC] px-3 py-1 text-[11px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] hover:bg-[#1D50C2] cursor-pointer"
+              className="mt-2.5 inline-flex items-center gap-1.5 rounded-[3px] border border-[#1E4EA8] bg-[#245EDC] px-3 py-1 text-[11px] font-bold text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.35)] hover:bg-[#1D50C2] cursor-pointer"
             >
-              Restore Archive Artifacts
+              <Image
+                src="/assets/icons/essential/Restart.png"
+                alt=""
+                width={14}
+                height={14}
+                unoptimized
+                draggable={false}
+                className="pixelated h-3.5 w-3.5 shrink-0 object-contain"
+              />
+              <span>Restore Archive Artifacts</span>
             </button>
           </div>
         ) : (
@@ -179,7 +241,7 @@ export function RecycleBinApp({
                   >
                     <td className="px-2 py-1.5 font-medium">
                       <div className="flex items-center gap-1.5">
-                        <FileTypeIcon type={item.type} />
+                        <FileTypeIcon type={item.type} name={item.name} />
                         <span className="truncate">{item.name}</span>
                       </div>
                     </td>

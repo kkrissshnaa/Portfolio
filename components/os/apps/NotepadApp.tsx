@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState } from "react";
+import Image from "next/image";
 
 export interface NotepadAppProps {
   initialText?: string;
@@ -42,6 +43,8 @@ export function NotepadApp({
   const [text, setText] = useState<string>(seedText);
   const [wordWrap, setWordWrap] = useState<boolean>(true);
   const [largeFont, setLargeFont] = useState<boolean>(false);
+  const [pixelFont, setPixelFont] = useState<boolean>(false);
+  const [savedNotice, setSavedNotice] = useState<boolean>(false);
   const [openMenu, setOpenMenu] = useState<MenuKey | null>(null);
   const [showAbout, setShowAbout] = useState<boolean>(false);
   const [cursorPos, setCursorPos] = useState<{ line: number; col: number }>({
@@ -51,6 +54,15 @@ export function NotepadApp({
 
   const menuBarRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
+  const saveTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (saveTimerRef.current !== null) {
+        window.clearTimeout(saveTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (!openMenu) return;
@@ -87,7 +99,21 @@ export function NotepadApp({
 
   const commitText = (next: string) => {
     setText(next);
+    setSavedNotice(false);
     onTextChange?.(next);
+  };
+
+  const handleSaveSnapshot = () => {
+    onTextChange?.(text);
+    setSavedNotice(true);
+    setOpenMenu(null);
+    if (saveTimerRef.current !== null) {
+      window.clearTimeout(saveTimerRef.current);
+    }
+    saveTimerRef.current = window.setTimeout(() => {
+      setSavedNotice(false);
+    }, 1800);
+    textareaRef.current?.focus();
   };
 
   const handleClear = () => {
@@ -157,6 +183,37 @@ export function NotepadApp({
   const charCount = text.length;
   const lineCount = text.length === 0 ? 1 : text.split("\n").length;
 
+  const fileActions = [
+    {
+      label: "New",
+      menuLabel: "New (Clear)",
+      title: "New (Clear Buffer)",
+      icon: "/assets/icons/essential/Document.png",
+      onClick: handleClear,
+    },
+    {
+      label: savedNotice ? "Saved!" : "Save",
+      menuLabel: "Save Buffer",
+      title: "Save Buffer",
+      icon: "/assets/icons/essential/FloppyDisk.png",
+      onClick: handleSaveSnapshot,
+    },
+    {
+      label: "Export",
+      menuLabel: `Save As ${fileName}`,
+      title: `Export ${fileName}`,
+      icon: "/assets/icons/essential/Download.png",
+      onClick: handleDownload,
+    },
+    {
+      label: "Reset",
+      menuLabel: "Reset README",
+      title: `Reset ${fileName}`,
+      icon: "/assets/icons/essential/Restart.png",
+      onClick: handleReset,
+    },
+  ];
+
   return (
     <div
       style={{ fontFamily: "Tahoma, 'Segoe UI', sans-serif" }}
@@ -187,32 +244,30 @@ export function NotepadApp({
 
                 {active && (
                   <div className="absolute top-full left-0 z-50 min-w-[152px] border border-[#8A867A] bg-white py-0.5 text-[11px] text-[#111111] shadow-[2px_2px_6px_rgba(0,0,0,0.28)]">
-                    {key === "file" && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={handleClear}
-                          className="flex w-full items-center justify-between px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
-                        >
-                          <span>New (Clear)</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleReset}
-                          className="flex w-full items-center justify-between px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
-                        >
-                          <span>Reset README</span>
-                        </button>
-                        <div className="my-0.5 border-t border-[#DCDCDC]" />
-                        <button
-                          type="button"
-                          onClick={handleDownload}
-                          className="flex w-full items-center justify-between px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
-                        >
-                          <span>Save As {fileName}</span>
-                        </button>
-                      </>
-                    )}
+                    {key === "file" &&
+                      fileActions.map((action, idx) => (
+                        <React.Fragment key={action.title}>
+                          {idx === 2 && (
+                            <div className="my-0.5 border-t border-[#DCDCDC]" />
+                          )}
+                          <button
+                            type="button"
+                            onClick={action.onClick}
+                            className="flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
+                          >
+                            <Image
+                              src={action.icon}
+                              alt=""
+                              width={14}
+                              height={14}
+                              unoptimized
+                              draggable={false}
+                              className="pixelated h-3.5 w-3.5 shrink-0 object-contain"
+                            />
+                            <span>{action.menuLabel}</span>
+                          </button>
+                        </React.Fragment>
+                      ))}
 
                     {key === "edit" && (
                       <>
@@ -270,6 +325,19 @@ export function NotepadApp({
                           </span>
                           <span>Larger Font</span>
                         </button>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setPixelFont((prev) => !prev);
+                            setOpenMenu(null);
+                          }}
+                          className="flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
+                        >
+                          <span className="w-3 font-bold">
+                            {pixelFont ? "✓" : ""}
+                          </span>
+                          <span>Pixel Font</span>
+                        </button>
                       </>
                     )}
 
@@ -292,10 +360,53 @@ export function NotepadApp({
           })}
         </div>
 
-        <span className="pr-1.5 text-[10px] text-[#615E54]">{fileName}</span>
+        <span className="flex items-center gap-1 pr-1.5 text-[10px] text-[#615E54]">
+          <Image
+            src="/assets/icons/essential/Document.png"
+            alt=""
+            width={12}
+            height={12}
+            unoptimized
+            draggable={false}
+            className="pixelated h-3 w-3 shrink-0 object-contain"
+          />
+          <span>{fileName}</span>
+        </span>
       </div>
 
-      {/* Editable Monospace Textarea (bubbles keyboard events cleanly to desk visualizer) */}
+      {/* Quick Pixel Icon Toolbar */}
+      <div className="flex shrink-0 flex-wrap items-center justify-between gap-1.5 border-b border-[#ACA899] bg-[#E3DFD0] px-1.5 py-0.5 text-[10.5px] select-none">
+        <div className="flex flex-wrap items-center gap-1">
+          {fileActions.map((action) => (
+            <button
+              key={action.title}
+              type="button"
+              onClick={action.onClick}
+              title={action.title}
+              className="inline-flex items-center gap-1 rounded-[2px] border border-t-white border-l-white border-r-[#7A776D] border-b-[#7A776D] bg-[#ECE9D8] px-1.5 py-0.5 font-medium hover:bg-[#F5F3EC] cursor-pointer"
+            >
+              <Image
+                src={action.icon}
+                alt=""
+                width={14}
+                height={14}
+                unoptimized
+                draggable={false}
+                className="pixelated h-3.5 w-3.5 shrink-0 object-contain"
+              />
+              <span>{action.label}</span>
+            </button>
+          ))}
+        </div>
+
+        {pixelFont && (
+          <span className="rounded-[2px] border border-[#8EACE0] bg-[#EAF2FF] px-1.5 py-0.5 font-pixel-small text-[14px] leading-none font-bold text-[#14306B]">
+            PIXEL FONT
+          </span>
+        )}
+      </div>
+
+      {/* Editable Textarea (bubbles keyboard events cleanly to desk visualizer) */}
       <div className="relative flex min-h-0 flex-1 border-t border-l border-[#7F9DB9] bg-white">
         <textarea
           ref={textareaRef}
@@ -310,12 +421,22 @@ export function NotepadApp({
           wrap={wordWrap ? "soft" : "off"}
           aria-label="Notepad text editor"
           placeholder="Start typing here..."
-          style={{
-            fontFamily:
-              "'Lucida Console', 'Consolas', 'Courier New', monospace",
-          }}
-          className={`h-full w-full flex-1 resize-none bg-white p-2.5 leading-[1.45] text-[#111111] outline-none selection:bg-[#316AC5] selection:text-white ${
-            largeFont ? "text-[13.5px]" : "text-[11.5px]"
+          style={
+            pixelFont
+              ? undefined
+              : {
+                  fontFamily:
+                    "'Lucida Console', 'Consolas', 'Courier New', monospace",
+                }
+          }
+          className={`h-full w-full flex-1 resize-none bg-white p-2.5 text-[#111111] outline-none selection:bg-[#316AC5] selection:text-white ${
+            pixelFont
+              ? largeFont
+                ? "font-pixel-mid text-[20px] leading-[1.3]"
+                : "font-m3x6 text-[22px] leading-[1.15]"
+              : largeFont
+              ? "text-[13.5px] leading-[1.45]"
+              : "text-[11.5px] leading-[1.45]"
           } ${wordWrap ? "whitespace-pre-wrap" : "whitespace-pre overflow-x-auto"}`}
         />
 
@@ -377,16 +498,34 @@ export function NotepadApp({
           <button
             type="button"
             onClick={handleClear}
-            className="rounded-[2px] border border-t-white border-l-white border-r-[#7A776D] border-b-[#7A776D] bg-[#E3DFD0] px-2 py-0.5 text-[10.5px] font-medium hover:bg-[#EAE6D8] active:border-[#7A776D] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-[2px] border border-t-white border-l-white border-r-[#7A776D] border-b-[#7A776D] bg-[#E3DFD0] px-2 py-0.5 text-[10.5px] font-medium hover:bg-[#EAE6D8] active:border-[#7A776D] cursor-pointer"
           >
-            Clear
+            <Image
+              src="/assets/icons/essential/Document.png"
+              alt=""
+              width={12}
+              height={12}
+              unoptimized
+              draggable={false}
+              className="pixelated h-3 w-3 shrink-0 object-contain"
+            />
+            <span>Clear</span>
           </button>
           <button
             type="button"
             onClick={handleReset}
-            className="rounded-[2px] border border-t-white border-l-white border-r-[#7A776D] border-b-[#7A776D] bg-[#E3DFD0] px-2 py-0.5 text-[10.5px] font-medium hover:bg-[#EAE6D8] active:border-[#7A776D] cursor-pointer"
+            className="inline-flex items-center gap-1 rounded-[2px] border border-t-white border-l-white border-r-[#7A776D] border-b-[#7A776D] bg-[#E3DFD0] px-2 py-0.5 text-[10.5px] font-medium hover:bg-[#EAE6D8] active:border-[#7A776D] cursor-pointer"
           >
-            Reset README
+            <Image
+              src="/assets/icons/essential/Restart.png"
+              alt=""
+              width={12}
+              height={12}
+              unoptimized
+              draggable={false}
+              className="pixelated h-3 w-3 shrink-0 object-contain"
+            />
+            <span>Reset README</span>
           </button>
         </div>
       </div>

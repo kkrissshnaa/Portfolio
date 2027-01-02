@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import { ABOUT_DATA, PROJECTS, XP_README_TEXT } from "@/lib/portfolioData";
 import { soundFx } from "@/lib/soundFx";
 import type { AppId } from "../types";
@@ -111,15 +112,20 @@ function formatDirListing(): string[] {
 
 function formatNeofetch(): string[] {
   return [
-    "   +------------------+   krishna@portfolio-xp",
-    "   |  [XP]  PORTFOLIO |   -------------------------------",
-    "   |   C:\\KRISHNA> _  |   OS       : Windows XP Portfolio (2026)",
-    "   +------------------+   Host     : K-TRON 34UW Ultrawide Desk",
-    `    \\___[________]___/    Location : ${ABOUT_DATA.location} (${ABOUT_DATA.coordinates})`,
-    "                          Role     : Full-Stack & Creative Tech",
-    "                          Stack    : TypeScript, Next.js 16, React 19, Rust",
-    "                          Domains  : Solana Web3, Realtime, GenAI",
-    "                          Shell    : cmd.exe (Interactive Desk Input)",
+    "  +------------------+   krishna@portfolio-xp",
+    "  |  [XP]  PORTFOLIO |   -----------------------------------------",
+    "  |   C:\\KRISHNA> _  |   OS       : Windows XP Portfolio (2026)",
+    "  +------------------+   Host     : K-TRON 34UW Ultrawide Desk",
+    `   \\___[________]___/    Location : ${ABOUT_DATA.location} (${ABOUT_DATA.coordinates})`,
+    "                         Role     : Full-Stack & Creative Tech",
+    "                         Stack    : TypeScript, Next.js 16, React 19, Rust",
+    "                         Domains  : Solana Web3, Realtime, GenAI",
+    "                         Theme    : Bliss Classic (XP Luna)",
+    "                         Fonts    : m3x6 + SRA Pixel Fonts",
+    "                         Icons    : Icons Essential + ReffPixels Icons",
+    "                         UI       : Complete UI Flat + UI Pack 2",
+    "                         Room     : Isometric Rooms + Mansion Study",
+    "                         Shell    : cmd.exe (Interactive Desk Input)",
   ];
 }
 
@@ -476,8 +482,17 @@ export function TerminalApp({
         onClick={(e) => e.stopPropagation()}
         className="flex shrink-0 items-center gap-1 overflow-x-auto border-b border-[#2A2A2A] bg-[#16181D] px-2 py-1 select-none"
       >
-        <span className="shrink-0 text-[9.5px] font-bold uppercase tracking-wider text-[#7A8AA6]">
-          Quick:
+        <span className="inline-flex shrink-0 items-center gap-1 text-[9.5px] font-bold uppercase tracking-wider text-[#7A8AA6]">
+          <Image
+            src="/assets/icons/essential/Keyboard.png"
+            alt=""
+            width={14}
+            height={14}
+            unoptimized
+            draggable={false}
+            className="pixelated h-3.5 w-3.5 shrink-0 object-contain"
+          />
+          <span>Quick:</span>
         </span>
         {QUICK_COMMANDS.map((cmd) => (
           <button
