@@ -26,6 +26,24 @@ function formatXpTime(date: Date): string {
 }
 
 /**
+ * Crisp 16x16 pixel-art sprite icon for system tray controls.
+ */
+function TrayPixelIcon({ src }: { src: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      width={16}
+      height={16}
+      draggable={false}
+      aria-hidden="true"
+      className="h-4 w-4 shrink-0 pixelated object-contain"
+    />
+  );
+}
+
+/**
  * Classic Windows XP Luna Blue bottom taskbar with Start button, open window tabs,
  * audio/zoom controls, and live HH:MM AM/PM tray clock.
  */
@@ -162,37 +180,13 @@ export function XpTaskbar({
             aria-pressed={isMuted}
             className="flex h-5 w-5 items-center justify-center rounded-[2px] hover:bg-white/15 active:bg-black/20 cursor-pointer"
           >
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <path
-                d="M2.5 6H5.2L8.8 3V13L5.2 10H2.5V6Z"
-                fill="#FFFFFF"
-                stroke="#0A3A7A"
-                strokeWidth="0.7"
-              />
-              {isMuted ? (
-                <path
-                  d="M11 5.5L14.2 10.5M14.2 5.5L11 10.5"
-                  stroke="#FF5252"
-                  strokeWidth="1.6"
-                  strokeLinecap="round"
-                />
-              ) : (
-                <>
-                  <path
-                    d="M10.8 5.8C11.7 6.8 11.7 9.2 10.8 10.2"
-                    stroke="#D8F3FF"
-                    strokeWidth="1.2"
-                    strokeLinecap="round"
-                  />
-                  <path
-                    d="M12.6 4.2C14.1 6 14.1 10 12.6 11.8"
-                    stroke="#D8F3FF"
-                    strokeWidth="1.2"
-                    strokeLinecap="round"
-                  />
-                </>
-              )}
-            </svg>
+            <TrayPixelIcon
+              src={
+                isMuted
+                  ? "/assets/icons/essential/SpeakerMute.png"
+                  : "/assets/icons/essential/SpeakerOn.png"
+              }
+            />
           </button>
         )}
 
@@ -200,8 +194,8 @@ export function XpTaskbar({
           <button
             type="button"
             onClick={onToggleZoom}
-            title={isZoomed ? "Zoom out to full desk" : "Zoom into monitor"}
-            aria-label={isZoomed ? "Zoom out to full desk" : "Zoom into monitor"}
+            title={isZoomed ? "Back to Room" : "Fullscreen OS"}
+            aria-label={isZoomed ? "Back to Room" : "Fullscreen OS"}
             aria-pressed={isZoomed}
             className={`flex h-5 w-5 items-center justify-center rounded-[2px] cursor-pointer ${
               isZoomed
@@ -209,25 +203,13 @@ export function XpTaskbar({
                 : "hover:bg-white/15 active:bg-black/20"
             }`}
           >
-            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-              <rect
-                x="1.5"
-                y="2.5"
-                width="13"
-                height="9"
-                rx="1"
-                fill="#DCEBFF"
-                stroke="#0B3A7A"
-                strokeWidth="1.1"
-              />
-              <rect x="3" y="4" width="10" height="6" fill="#2A74DE" />
-              <path d="M6.5 11.5V13.5M9.5 11.5V13.5M5 13.5H11" stroke="#FFFFFF" strokeWidth="1.2" strokeLinecap="round" />
-              {isZoomed ? (
-                <path d="M6 7H10" stroke="#FFFFFF" strokeWidth="1.3" strokeLinecap="round" />
-              ) : (
-                <path d="M8 5.2V8.8M6.2 7H9.8" stroke="#FFFFFF" strokeWidth="1.3" strokeLinecap="round" />
-              )}
-            </svg>
+            <TrayPixelIcon
+              src={
+                isZoomed
+                  ? "/assets/icons/essential/Home.png"
+                  : "/assets/icons/essential/Monitor.png"
+              }
+            />
           </button>
         )}
 

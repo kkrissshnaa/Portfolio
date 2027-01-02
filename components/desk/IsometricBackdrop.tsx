@@ -7,6 +7,7 @@ import {
   type FairyLightsMode,
   RoomArchitecture,
 } from "./room/RoomArchitecture";
+import type { RoomWeatherMood } from "./room/roomLayout";
 import { type HoveredPropInfo, RoomPropsLayer } from "./room/RoomPropsLayer";
 
 export interface IsometricBackdropProps {
@@ -25,16 +26,33 @@ function formatLocalClock(): string {
   return `${hh}:${mm}`;
 }
 
+function extractWeatherMood(detail: unknown): RoomWeatherMood | null {
+  const candidate =
+    typeof detail === "string"
+      ? detail
+      : detail && typeof detail === "object" && "mood" in detail
+        ? (detail as { mood?: unknown }).mood
+        : null;
+  if (
+    candidate === "clear" ||
+    candidate === "cloudy" ||
+    candidate === "rain" ||
+    candidate === "storm"
+  ) {
+    return candidate;
+  }
+  return null;
+}
+
 /**
  * Interactive 2.5D isometric pixel-art room diorama floating in a starry cosmos
- * built from staged room assets in `public/assets/room/`. Supports seamless
- * coexistence between "desk" mode (bridging foreground walnut studio desk
- * beneath the monitor/keyboard/mouse) and "room" mode (unobstructed room view),
- * plus direct Fullscreen Desktop Showcase launch via the Workstation PC prop.
+ * built from staged room assets in `public/assets/room/`. Renders the sole
+ * Room View layout with interactive room props and direct Fullscreen Desktop
+ * Showcase launch via the Workstation PC prop.
  */
 export function IsometricBackdrop({ className = "" }: IsometricBackdropProps) {
   const roomActions = useDeskRoomActions();
-  const viewMode = roomActions?.viewMode ?? "desk";
+  const viewMode = roomActions?.viewMode ?? "room";
 
   const [fireplaceLit, setFireplaceLit] = useState(true);
   const [lampOn, setLampOn] = useState(true);
@@ -43,6 +61,7 @@ export function IsometricBackdrop({ className = "" }: IsometricBackdropProps) {
   const [coffeeBoostKey, setCoffeeBoostKey] = useState(0);
   const [katanaGlintKey, setKatanaGlintKey] = useState(0);
   const [rugSparkleKey, setRugSparkleKey] = useState(0);
+  const [weatherMood, setWeatherMood] = useState<RoomWeatherMood>("clear");
   const [clockTimeLabel, setClockTimeLabel] = useState("--:--");
   const [hoveredItem, setHoveredItem] = useState<HoveredPropInfo | null>(null);
   const [toast, setToast] = useState<RoomToast | null>(null);
@@ -55,6 +74,19 @@ export function IsometricBackdrop({ className = "" }: IsometricBackdropProps) {
     syncClock();
     const intervalId = window.setInterval(syncClock, 15_000);
     return () => window.clearInterval(intervalId);
+  }, []);
+
+  useEffect(() => {
+    const handleWeatherMood = (event: Event) => {
+      const nextMood = extractWeatherMood((event as CustomEvent<unknown>).detail);
+      if (nextMood) {
+        setWeatherMood(nextMood);
+      }
+    };
+    window.addEventListener("portfolio:weather-mood", handleWeatherMood);
+    return () => {
+      window.removeEventListener("portfolio:weather-mood", handleWeatherMood);
+    };
   }, []);
 
   useEffect(() => {
@@ -121,31 +153,31 @@ export function IsometricBackdrop({ className = "" }: IsometricBackdropProps) {
         case "painting_hills_SW": {
           roomActions?.playRoomSound("click");
           roomActions?.switchWallpaper();
-          showToast("Wallpaper cycled!");
+          showToast("Wallpaper cycled — tap PC to view");
           break;
         }
         case "wall-picture-landscape_se": {
           roomActions?.playRoomSound("open");
           roomActions?.openApp("about");
-          showToast("Opened About Me");
+          showToast("About Me ready — tap PC to view");
           break;
         }
         case "wall-clock_se": {
           roomActions?.playRoomSound("open");
           roomActions?.openApp("terminal");
-          showToast(`Studio time ${clockTimeLabel} — Terminal opened`);
+          showToast(`Studio time ${clockTimeLabel} — Terminal ready, tap PC`);
           break;
         }
         case "bookcase_low_walnut_SW": {
           roomActions?.playRoomSound("open");
           roomActions?.openApp("skills");
-          showToast("Opened Skills Matrix");
+          showToast("Skills Matrix ready — tap PC to view");
           break;
         }
         case "chest_walnut_SW": {
           roomActions?.playRoomSound("open");
           roomActions?.openApp("recycle");
-          showToast("Opened Archive Chest");
+          showToast("Archive Chest ready — tap PC to view");
           break;
         }
         case "monstera_terracotta": {
@@ -182,6 +214,16 @@ export function IsometricBackdrop({ className = "" }: IsometricBackdropProps) {
           showToast("Starlight rug sparkles!");
           break;
         }
+        case "mansion_armchair": {
+          roomActions?.playRoomSound("click");
+          showToast("Fireside reading chair");
+          break;
+        }
+        case "mansion_globe": {
+          roomActions?.playRoomSound("click");
+          showToast("New Delhi · 28.6139° N, 77.2090° E");
+          break;
+        }
         default:
           break;
       }
@@ -191,20 +233,21 @@ export function IsometricBackdrop({ className = "" }: IsometricBackdropProps) {
 
   return (
     <div
+      data-view-mode={viewMode}
+      data-weather-mood={weatherMood}
       className={`pointer-events-none relative select-none ${className}`}
       aria-label="Interactive 2.5D starry isometric studio room"
     >
       <RoomArchitecture
-        viewMode={viewMode}
         lightsMode={lightsMode}
         lampOn={lampOn}
         fireplaceLit={fireplaceLit}
+        weatherMood={weatherMood}
         onToggleLights={handleToggleLights}
         onHoverItem={setHoveredItem}
       />
 
       <RoomPropsLayer
-        viewMode={viewMode}
         fireplaceLit={fireplaceLit}
         lampOn={lampOn}
         ramenBoostKey={ramenBoostKey}
@@ -212,7 +255,7 @@ export function IsometricBackdrop({ className = "" }: IsometricBackdropProps) {
         katanaGlintKey={katanaGlintKey}
         rugSparkleKey={rugSparkleKey}
         clockTimeLabel={clockTimeLabel}
-        hoveredItem={hoveredItem}
+        hoveredItem={viewMode === "fullscreen" ? null : hoveredItem}
         onHoverItem={setHoveredItem}
         onTriggerProp={handleTriggerProp}
       />
@@ -223,13 +266,13 @@ export function IsometricBackdrop({ className = "" }: IsometricBackdropProps) {
           key={toast.id}
           role="status"
           aria-live="polite"
-          className="pointer-events-none absolute bottom-[2.2%] left-[1.8%] z-[70] inline-flex items-center gap-1.5 rounded-[5px] border border-amber-300/65 bg-[#120e1e]/92 px-2.5 py-1 shadow-[0_8px_20px_rgba(4,2,10,0.85)] backdrop-blur-sm"
+          className="pointer-events-none absolute bottom-[2.2%] left-[1.8%] z-[70] inline-flex items-center gap-2 rounded-[2px] border-2 border-amber-300/70 bg-[#120e1e]/94 px-3 py-1.5 shadow-[0_8px_20px_rgba(4,2,10,0.88)] backdrop-blur-sm"
         >
           <span
             aria-hidden="true"
-            className="h-1.5 w-1.5 rounded-full bg-amber-300 shadow-[0_0_6px_#fcd34d]"
+            className="h-1.5 w-1.5 shrink-0 bg-amber-300 shadow-[0_0_6px_#fcd34d]"
           />
-          <span className="font-mono text-[10px] font-bold tracking-[0.04em] text-amber-100">
+          <span className="font-pixel-small text-[18px] leading-none tracking-[0.04em] text-amber-100">
             {toast.message}
           </span>
         </div>

@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
+import Image from "next/image";
 import { ABOUT_DATA } from "@/lib/portfolioData";
 
 export interface SkillsAppProps {
@@ -40,39 +41,78 @@ const SKILL_PROFICIENCY: Record<string, number> = {
   Linux: 88,
 };
 
+const CATEGORY_ICONS: Record<string, string> = {
+  "core-languages": "/assets/icons/essential/Book.png",
+  "frontend-mobile": "/assets/icons/essential/Wrench.png",
+  "backend-systems": "/assets/icons/essential/Gear.png",
+  "web3-genai": "/assets/icons/essential/Locked.png",
+  "devops-tooling": "/assets/icons/essential/Cloud.png",
+};
+
+function getCategoryIcon(id: string): string {
+  return CATEGORY_ICONS[id] ?? "/assets/icons/essential/Gear.png";
+}
+
 function getProficiency(skill: string): number {
   return SKILL_PROFICIENCY[skill] ?? 85;
 }
 
-function XpSegmentedBar({ percent }: { percent: number }) {
-  const segments = 12;
-  const filledSegments = Math.max(
-    1,
-    Math.min(segments, Math.round((percent / 100) * segments))
-  );
+function XpSegmentedBar({
+  percent,
+  label,
+}: {
+  percent: number;
+  label: string;
+}) {
+  const clamped = Math.max(0, Math.min(100, percent));
 
   return (
     <div
       role="progressbar"
-      aria-valuenow={percent}
+      aria-label={`${label} proficiency`}
+      aria-valuenow={clamped}
       aria-valuemin={0}
       aria-valuemax={100}
-      className="flex h-[13px] w-full items-center gap-[2px] rounded-[2px] border border-[#7F9DB9] bg-white p-[2px] shadow-[inset_1px_1px_2px_rgba(0,0,0,0.12)]"
+      className="relative h-[20px] w-full select-none"
     >
-      {Array.from({ length: segments }).map((_, idx) => {
-        const active = idx < filledSegments;
-        return (
-          <span
-            key={idx}
-            className="h-full flex-1 rounded-[1px]"
+      {/* Recessed inner slot track filled with UI_Flat_BarFill01a */}
+      <div className="absolute inset-x-[5px] inset-y-[5px] overflow-hidden bg-[#E5E3D5]">
+        <div
+          className="relative h-full overflow-hidden transition-[width] duration-300"
+          style={{ width: `${clamped}%` }}
+        >
+          <Image
+            src="/assets/ui/flat/UI_Flat_BarFill01a.png"
+            alt=""
+            fill
+            unoptimized
+            draggable={false}
+            className="pixelated object-fill"
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
             style={{
-              background: active
-                ? "linear-gradient(180deg, #7EEA78 0%, #37B832 50%, #249220 100%)"
-                : "#ECE9D8",
+              background:
+                "linear-gradient(180deg, rgba(255,255,255,0.3) 0%, rgba(0,0,0,0) 48%, rgba(0,0,0,0.16) 100%)",
             }}
           />
-        );
-      })}
+        </div>
+      </div>
+
+      {/* 8-pip Luna-blue pixel frame overlay from UI_Flat_Bar09a */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          borderStyle: "solid",
+          borderWidth: "6px",
+          borderImageSource: "url('/assets/ui/flat/UI_Flat_Bar09a.png')",
+          borderImageSlice: "5 4 5 4 fill",
+          borderImageRepeat: "stretch",
+          imageRendering: "pixelated",
+        }}
+      />
     </div>
   );
 }
@@ -115,6 +155,7 @@ export function SkillsApp({
         {categories.map((cat) => {
           const isActive = cat.id === activeCategory?.id;
           const shortTabName = cat.category.replace(" & ", " / ");
+          const iconSrc = getCategoryIcon(cat.id);
           return (
             <button
               key={cat.id}
@@ -122,13 +163,22 @@ export function SkillsApp({
               role="tab"
               aria-selected={isActive}
               onClick={() => setActiveTabId(cat.id)}
-              className={`relative shrink-0 rounded-t-[3px] border border-b-0 px-2.5 py-1 text-[10.5px] transition-colors cursor-pointer ${
+              className={`relative inline-flex shrink-0 items-center gap-1 rounded-t-[3px] border border-b-0 px-2 py-1 text-[10.5px] transition-colors cursor-pointer ${
                 isActive
                   ? "z-10 -mb-[1px] border-[#919B9C] bg-[#F7F6F0] pb-[6px] font-bold text-[#0A246A] shadow-[inset_0_2px_0_#E58325]"
                   : "border-[#A6A297] bg-[#E3DFD0] text-[#333333] hover:bg-[#EEECE2]"
               }`}
             >
-              {shortTabName}
+              <Image
+                src={iconSrc}
+                alt=""
+                width={12}
+                height={12}
+                unoptimized
+                draggable={false}
+                className="pixelated h-3 w-3 shrink-0 object-contain"
+              />
+              <span>{shortTabName}</span>
             </button>
           );
         })}
@@ -142,13 +192,18 @@ export function SkillsApp({
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-[3px] border border-[#C6D5EE] bg-white px-2.5 py-2">
               <div className="flex min-w-0 items-center gap-2">
                 <div className="flex h-7 w-7 shrink-0 items-center justify-center rounded-[3px] border border-[#1E4B99] bg-[#EAF2FF]">
-                  <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-                    <rect x="3.5" y="3.5" width="9" height="9" rx="1.2" fill="#2E7D32" stroke="#134216" />
-                    <rect x="5.5" y="5.5" width="5" height="5" fill="#FFD54F" />
-                  </svg>
+                  <Image
+                    src={getCategoryIcon(activeCategory.id)}
+                    alt=""
+                    width={16}
+                    height={16}
+                    unoptimized
+                    draggable={false}
+                    className="pixelated h-4 w-4 shrink-0 object-contain"
+                  />
                 </div>
                 <div className="min-w-0">
-                  <h2 className="truncate text-[12.5px] font-bold text-[#0A246A]">
+                  <h2 className="truncate font-pixel-mid text-[18px] leading-none font-bold text-[#0A246A]">
                     {activeCategory.category}
                   </h2>
                   <p className="text-[10.5px] text-[#4C493F]">
@@ -157,7 +212,7 @@ export function SkillsApp({
                 </div>
               </div>
 
-              <span className="shrink-0 rounded-[2px] border border-[#3B9A36] bg-[#E6F8E5] px-1.5 py-0.5 font-mono text-[9.5px] font-bold text-[#1B6B17]">
+              <span className="shrink-0 rounded-[2px] border border-[#3B9A36] bg-[#E6F8E5] px-1.5 py-0.5 font-pixel-small text-[15px] leading-none font-bold text-[#1B6B17]">
                 STATUS: WORKING
               </span>
             </div>
@@ -174,7 +229,7 @@ export function SkillsApp({
                     <span className="truncate text-[11px] font-semibold text-[#1E1E1E]">
                       {item}
                     </span>
-                    <XpSegmentedBar percent={level} />
+                    <XpSegmentedBar percent={level} label={item} />
                     <span className="text-right font-mono text-[10px] font-bold tabular-nums text-[#2A4A8A]">
                       {level}%
                     </span>

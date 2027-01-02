@@ -301,3 +301,69 @@ function buildFairyBulbs(): {
 }
 
 export const FAIRY_LIGHTS_DATA = buildFairyBulbs();
+
+export type RoomWeatherMood = "clear" | "cloudy" | "rain" | "storm";
+
+export interface PropAnchorPlacement {
+  readonly anchorX: number;
+  readonly anchorY: number;
+  readonly scale: number;
+  readonly zIndex: number;
+}
+
+/**
+ * Grounded floor coordinates for the Mansion Study armchair (beside the Starlight Rug)
+ * and antique globe (right floor corner beside the katana stand), keeping zero hitbox
+ * overlap with all existing props.
+ */
+export const MANSION_PROP_LAYOUT = {
+  mansion_armchair: {
+    anchorX: 394,
+    anchorY: 548,
+    scale: 0.72,
+    zIndex: 44,
+  },
+  mansion_globe: {
+    anchorX: 1072,
+    anchorY: 514,
+    scale: 0.62,
+    zIndex: 44,
+  },
+} as const satisfies Record<"mansion_armchair" | "mansion_globe", PropAnchorPlacement>;
+
+export interface PixelRainStreak {
+  readonly id: string;
+  readonly x: number;
+  readonly height: number;
+  readonly width: 1.5 | 2;
+  readonly delay: string;
+  readonly duration: string;
+  readonly opacity: number;
+  readonly stormOnly?: boolean;
+}
+
+/**
+ * Deterministic pixel-art rain streaks rendered strictly behind the room shell over
+ * the dark starry cosmos when weather is "rain" or "storm".
+ */
+export const PIXEL_RAIN_STREAKS: readonly PixelRainStreak[] = Array.from(
+  { length: 42 },
+  (_, idx) => {
+    const x = Math.round(28 + ((idx * 179) % (STAGE_W - 56)));
+    const height = 10 + ((idx * 7) % 11);
+    const width: 1.5 | 2 = idx % 3 === 0 ? 2 : 1.5;
+    const duration = `${(0.88 + ((idx * 13) % 7) * 0.08).toFixed(2)}s`;
+    const delay = `-${((idx * 0.23) % 1.4).toFixed(2)}s`;
+    const opacity = Number((0.26 + ((idx * 11) % 6) * 0.05).toFixed(2));
+    return {
+      id: `rain-${idx}`,
+      x,
+      height,
+      width,
+      delay,
+      duration,
+      opacity,
+      stormOnly: idx % 3 === 2,
+    };
+  },
+);

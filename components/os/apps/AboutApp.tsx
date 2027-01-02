@@ -1,7 +1,8 @@
 "use client";
 
 import React from "react";
-import { ABOUT_DATA } from "@/lib/portfolioData";
+import Image from "next/image";
+import { ABOUT_DATA, type SocialPlatform } from "@/lib/portfolioData";
 import type { AppId } from "../types";
 
 export interface AboutAppProps {
@@ -49,28 +50,57 @@ function PixelAvatarBadge() {
   );
 }
 
+const PILLAR_ICONS = [
+  "/assets/icons/essential/Hammer.png",
+  "/assets/icons/essential/Lightbulb.png",
+  "/assets/icons/essential/FlowerPot.png",
+] as const;
+
 function PillarIcon({ index }: { index: number }) {
-  if (index === 0) {
-    return (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-        <rect x="2" y="2.5" width="12" height="11" rx="1.5" fill="#DCEBFF" stroke="#1E52B5" strokeWidth="1.2" />
-        <path d="M4.5 6H11.5M4.5 8.5H9.5M4.5 11H8" stroke="#1E52B5" strokeWidth="1.3" strokeLinecap="round" />
-      </svg>
-    );
-  }
-  if (index === 1) {
-    return (
-      <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-        <circle cx="8" cy="8" r="5.5" fill="#FFF0D4" stroke="#C97414" strokeWidth="1.2" />
-        <path d="M5.5 8.2L7.3 10L10.8 6.2" stroke="#C97414" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-      </svg>
-    );
-  }
+  const src = PILLAR_ICONS[index] ?? PILLAR_ICONS[0];
   return (
-    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-      <polygon points="8,2 13.5,5.5 13.5,11.5 8,14.5 2.5,11.5 2.5,5.5" fill="#E1F7E3" stroke="#257D2D" strokeWidth="1.2" />
-      <circle cx="8" cy="8.2" r="2" fill="#257D2D" />
-    </svg>
+    <Image
+      src={src}
+      alt=""
+      width={16}
+      height={16}
+      unoptimized
+      draggable={false}
+      className="pixelated h-4 w-4 shrink-0 object-contain"
+    />
+  );
+}
+
+const SOCIAL_ICON_SRCS: Partial<Record<SocialPlatform, string>> = {
+  linkedin: "/assets/icons/apps/linkedin.png",
+  twitter: "/assets/icons/apps/twitter.png",
+  email: "/assets/icons/apps/gmail.png",
+};
+
+function AboutSocialIcon({ id }: { id: SocialPlatform }) {
+  if (id === "github") {
+    return (
+      <svg width="14" height="14" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
+        <circle cx="8" cy="8" r="6.5" fill="#24292E" />
+        <path
+          d="M5.5 11.8C5.5 11 5.8 10.4 6.2 10.1C4.7 9.9 3.8 9.1 3.8 7.6C3.8 7 4 6.5 4.4 6.1C4.3 5.9 4.3 5.3 4.5 4.8C4.5 4.8 5 4.7 6 5.4C6.5 5.2 7.5 5.2 8 5.2C8.5 5.2 9.5 5.2 10 5.4C11 4.7 11.5 4.8 11.5 4.8C11.7 5.3 11.7 5.9 11.6 6.1C12 6.5 12.2 7 12.2 7.6C12.2 9.1 11.3 9.9 9.8 10.1C10.2 10.4 10.5 11 10.5 11.8V13.4H5.5V11.8Z"
+          fill="#FFFFFF"
+        />
+      </svg>
+    );
+  }
+
+  const src = SOCIAL_ICON_SRCS[id] ?? "/assets/icons/apps/gmail.png";
+  return (
+    <Image
+      src={src}
+      alt=""
+      width={14}
+      height={14}
+      unoptimized
+      draggable={false}
+      className="pixelated h-3.5 w-3.5 shrink-0 object-contain"
+    />
   );
 }
 
@@ -98,19 +128,19 @@ export function AboutApp({ onOpenApp, className = "" }: AboutAppProps) {
             <div className="min-w-0">
               <div className="flex flex-wrap items-center gap-2">
                 <h1
-                  className="text-[15px] font-bold leading-tight tracking-[0.01em]"
+                  className="font-pixel-high text-[20px] font-bold leading-none tracking-[0.02em]"
                   style={{ textShadow: "1px 1px 2px rgba(0,0,0,0.6)" }}
                 >
                   {ABOUT_DATA.name}
                 </h1>
-                <span className="rounded-[3px] border border-white/40 bg-black/20 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#D6EAFF]">
+                <span className="rounded-[3px] border border-white/40 bg-black/20 px-1.5 py-0.5 font-m3x6 text-[18px] leading-none font-semibold text-[#D6EAFF]">
                   {ABOUT_DATA.handle}
                 </span>
               </div>
               <p className="mt-0.5 text-[11.5px] font-medium text-[#E5F0FF]">
                 {ABOUT_DATA.title}
               </p>
-              <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-[10.5px] text-[#C8E0FF]">
+              <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[10.5px] text-[#C8E0FF]">
                 <span className="inline-flex items-center gap-1">
                   <svg width="11" height="11" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                     <path
@@ -123,7 +153,7 @@ export function AboutApp({ onOpenApp, className = "" }: AboutAppProps) {
                   </svg>
                   {ABOUT_DATA.location}
                 </span>
-                <span className="font-mono text-[10px] text-[#B8D5FF]">
+                <span className="rounded-[2px] border border-white/30 bg-black/20 px-1.5 py-0.5 font-m3x6 text-[18px] leading-none tracking-[0.03em] text-[#CFE4FF]">
                   {ABOUT_DATA.coordinates}
                 </span>
               </div>
@@ -164,10 +194,21 @@ export function AboutApp({ onOpenApp, className = "" }: AboutAppProps) {
         {/* System Bio Panel */}
         <div className="rounded-[3px] border border-[#ACA899] bg-white p-2.5 shadow-[inset_1px_1px_0_#EFECE2]">
           <div className="mb-1.5 flex items-center justify-between border-b border-[#E3DFD3] pb-1">
-            <span className="text-[11px] font-bold uppercase tracking-[0.04em] text-[#0A246A]">
-              System Dossier // Overview
-            </span>
-            <span className="rounded-[2px] border border-[#BBD4F7] bg-[#EAF3FF] px-1.5 py-0.5 font-mono text-[9.5px] font-semibold text-[#1848A0]">
+            <div className="flex items-center gap-1.5">
+              <Image
+                src="/assets/ui/pack2/seal_medal_gold.png"
+                alt=""
+                width={16}
+                height={32}
+                unoptimized
+                draggable={false}
+                className="pixelated -my-1 h-7 w-3.5 shrink-0 object-contain"
+              />
+              <span className="font-pixel-small text-[16px] leading-none font-bold uppercase tracking-[0.04em] text-[#0A246A]">
+                System Dossier // Overview
+              </span>
+            </div>
+            <span className="rounded-[2px] border border-[#BBD4F7] bg-[#EAF3FF] px-1.5 py-0.5 font-m3x6 text-[16px] leading-none font-semibold text-[#1848A0]">
               XP BUILD 2026
             </span>
           </div>
@@ -233,9 +274,9 @@ export function AboutApp({ onOpenApp, className = "" }: AboutAppProps) {
                   rel={isExternal ? "noopener noreferrer" : undefined}
                   className="inline-flex items-center gap-1.5 rounded-[3px] border border-[#8EACE0] bg-white px-2 py-1 text-[11px] text-[#102E6B] shadow-[inset_0_1px_0_#FFFFFF] hover:border-[#245EDC] hover:bg-[#EAF3FF]"
                 >
-                  <span className="h-1.5 w-1.5 rounded-full bg-[#245EDC]" />
+                  <AboutSocialIcon id={social.id} />
                   <span className="font-bold">{social.label}:</span>
-                  <span className="font-mono text-[10.5px] text-[#3B5998]">
+                  <span className="font-m3x6 text-[18px] leading-none text-[#3B5998]">
                     {social.handle}
                   </span>
                 </a>

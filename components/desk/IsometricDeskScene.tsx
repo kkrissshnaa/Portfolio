@@ -11,11 +11,9 @@ import React, {
 } from "react";
 import type { AppId } from "@/components/os/types";
 import { IsometricBackdrop } from "./IsometricBackdrop";
-import { IsometricKeyboard } from "./IsometricKeyboard";
 import { IsometricMonitor } from "./IsometricMonitor";
-import { IsometricMouse } from "./IsometricMouse";
 
-export type SceneViewMode = "desk" | "room" | "fullscreen";
+export type SceneViewMode = "room" | "fullscreen";
 export type RoomSoundKind = "click" | "open" | "key";
 
 export interface DeskRoomActions {
@@ -81,9 +79,6 @@ function extractSoundKind(detail: unknown): RoomSoundKind {
 
 export interface IsometricDeskSceneProps {
   children: React.ReactNode;
-  onKeySound?: (code: string) => void;
-  onMouseSound?: (button: number) => void;
-  onVirtualKey?: (key: string, code: string) => void;
   isZoomed?: boolean;
   onToggleZoom?: () => void;
   viewMode?: SceneViewMode;
@@ -94,15 +89,12 @@ export interface IsometricDeskSceneProps {
 }
 
 /**
- * Full-viewport indie-game isometric desk diorama composing the room backdrop,
- * ultrawide monitor housing the XP desktop, real-time 65% isometric keyboard,
- * and real-time isometric mouse with seamless desk, room, and fullscreen modes.
+ * Full-viewport indie-game isometric studio room diorama with seamless
+ * transitions between the unobstructed 2.5D Room View and the Fullscreen
+ * Windows XP Portfolio OS showcase.
  */
 export function IsometricDeskScene({
   children,
-  onKeySound,
-  onMouseSound,
-  onVirtualKey,
   isZoomed,
   onToggleZoom,
   viewMode,
@@ -111,7 +103,7 @@ export function IsometricDeskScene({
   onSwitchWallpaper,
   onRoomSound,
 }: IsometricDeskSceneProps) {
-  const [internalMode, setInternalMode] = useState<SceneViewMode>("desk");
+  const [internalMode, setInternalMode] = useState<SceneViewMode>("room");
   const [powerOn, setPowerOn] = useState(true);
 
   const effectiveMode: SceneViewMode =
@@ -120,22 +112,42 @@ export function IsometricDeskScene({
       : isZoomed !== undefined
       ? isZoomed
         ? "fullscreen"
-        : "desk"
+        : "room"
       : internalMode;
 
-  const previousModeRef = useRef<Exclude<SceneViewMode, "fullscreen">>("desk");
+  const previousModeRef = useRef<Exclude<SceneViewMode, "fullscreen">>("room");
   const effectiveModeRef = useRef<SceneViewMode>(effectiveMode);
+  const roomLayerRef = useRef<HTMLDivElement | null>(null);
+  const fullscreenLayerRef = useRef<HTMLDivElement | null>(null);
+
+  const blurActiveDescendant = useCallback((container: HTMLElement | null) => {
+    if (typeof document === "undefined" || !container) return;
+    const active = document.activeElement;
+    if (active instanceof HTMLElement && container.contains(active)) {
+      active.blur();
+    }
+  }, []);
 
   useEffect(() => {
     effectiveModeRef.current = effectiveMode;
     if (effectiveMode !== "fullscreen") {
       previousModeRef.current = effectiveMode;
+      blurActiveDescendant(fullscreenLayerRef.current);
+    } else {
+      blurActiveDescendant(roomLayerRef.current);
     }
-  }, [effectiveMode]);
+  }, [blurActiveDescendant, effectiveMode]);
 
   const setMode = useCallback(
     (nextMode: SceneViewMode) => {
       const current = effectiveModeRef.current;
+      if (current !== nextMode) {
+        if (nextMode === "fullscreen") {
+          blurActiveDescendant(roomLayerRef.current);
+        } else {
+          blurActiveDescendant(fullscreenLayerRef.current);
+        }
+      }
       if (current !== "fullscreen" && nextMode === "fullscreen") {
         previousModeRef.current = current;
       }
@@ -155,29 +167,20 @@ export function IsometricDeskScene({
         setInternalMode(nextMode);
       }
     },
-    [isZoomed, onChangeViewMode, onToggleZoom, viewMode]
+    [blurActiveDescendant, isZoomed, onChangeViewMode, onToggleZoom, viewMode]
   );
 
   const exitFullscreen = useCallback(() => {
     onRoomSound?.("click");
-    const target = previousModeRef.current;
-    if (onChangeViewMode) {
-      onChangeViewMode(target);
-      return;
-    }
-    if (onToggleZoom && effectiveModeRef.current === "fullscreen") {
-      onToggleZoom();
-      return;
-    }
-    setMode(target);
-  }, [onChangeViewMode, onRoomSound, onToggleZoom, setMode]);
+    setMode(previousModeRef.current);
+  }, [onRoomSound, setMode]);
 
   const handleToggleMonitorZoom = useCallback(() => {
     if (onToggleZoom) {
       onToggleZoom();
       return;
     }
-    setMode(effectiveModeRef.current === "fullscreen" ? "desk" : "fullscreen");
+    setMode(effectiveModeRef.current === "fullscreen" ? "room" : "fullscreen");
   }, [onToggleZoom, setMode]);
 
   const handleTogglePower = useCallback(() => {
@@ -295,7 +298,6 @@ export function IsometricDeskScene({
     ]
   );
 
-  const isDesk = effectiveMode === "desk";
   const isRoom = effectiveMode === "room";
   const isFullscreen = effectiveMode === "fullscreen";
 
@@ -319,9 +321,10 @@ export function IsometricDeskScene({
             width: "min(98vw, calc(96dvh * 1.55), 1380px)",
           }}
         >
-          {/* Cozy 2.5D Room & Desk Backdrop */}
+          {/* Cozy 2.5D Isometric Studio Room */}
           <div
-            aria-hidden={isFullscreen}
+            ref={roomLayerRef}
+            inert={isFullscreen}
             className={`absolute inset-0 z-10 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
               isFullscreen
                 ? "opacity-15 scale-[0.96] pointer-events-none invisible"
@@ -330,98 +333,56 @@ export function IsometricDeskScene({
           >
             <IsometricBackdrop className="w-full h-full" />
           </div>
+        </div>
 
-          {/* Centered Ultrawide Monitor (Desk) / True Fullscreen Showcase */}
-          <div
-            aria-hidden={isRoom}
-            className={
-              isFullscreen
-                ? "fixed inset-0 z-50 w-screen h-dvh bg-[#0e0b16] p-1 sm:p-2 flex flex-col"
-                : `absolute left-1/2 -translate-x-1/2 top-[2.2%] z-20 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-                    isRoom
-                      ? "opacity-0 scale-95 translate-y-3 pointer-events-none invisible"
-                      : "opacity-100 scale-100 translate-y-0"
-                  }`
-            }
-            style={isFullscreen ? undefined : { width: "56.5%" }}
+        {/* Fullscreen OS Showcase (kept mounted & inert while hidden in Room View so queued apps & wallpaper persist) */}
+        <div
+          ref={fullscreenLayerRef}
+          inert={isRoom}
+          className={
+            isFullscreen
+              ? "fixed inset-0 z-50 w-screen h-dvh bg-[#0e0b16] p-1 sm:p-2 flex flex-col"
+              : "hidden"
+          }
+        >
+          <IsometricMonitor
+            isZoomed={isFullscreen}
+            isFullscreen={true}
+            onToggleZoom={handleToggleMonitorZoom}
+            powerOn={powerOn}
+            onTogglePower={handleTogglePower}
           >
-            <IsometricMonitor
-              isZoomed={isFullscreen}
-              isFullscreen={isFullscreen}
-              onToggleZoom={handleToggleMonitorZoom}
-              powerOn={powerOn}
-              onTogglePower={handleTogglePower}
+            {children}
+          </IsometricMonitor>
+
+          {/* Subtle Floating Exit Controls in Fullscreen Showcase */}
+          {isFullscreen && (
+            <div
+              role="toolbar"
+              aria-label="Fullscreen showcase controls"
+              className="pointer-events-auto fixed bottom-10 right-3 z-[60] flex items-center gap-1 rounded-full border border-[#4a4063]/90 bg-[#141020]/90 px-2 py-1 shadow-[0_8px_24px_rgba(4,3,10,0.75)] backdrop-blur-md"
             >
-              {children}
-            </IsometricMonitor>
-
-            {/* Subtle Floating Exit Controls in Fullscreen Showcase */}
-            {isFullscreen && (
-              <div
-                role="toolbar"
-                aria-label="Fullscreen showcase controls"
-                className="pointer-events-auto fixed bottom-10 right-3 z-[60] flex items-center gap-1 rounded-full border border-[#4a4063]/90 bg-[#141020]/90 px-2 py-1 shadow-[0_8px_24px_rgba(4,3,10,0.75)] backdrop-blur-md"
+              <button
+                type="button"
+                onClick={exitFullscreen}
+                className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-amber-200 hover:bg-white/10 hover:text-amber-100 transition-colors cursor-pointer"
               >
-                <button
-                  type="button"
-                  onClick={exitFullscreen}
-                  className="inline-flex items-center gap-1.5 rounded-full px-2 py-0.5 font-mono text-[10px] font-bold tracking-wider text-amber-200 hover:bg-white/10 hover:text-amber-100 transition-colors cursor-pointer"
-                >
-                  <span aria-hidden="true">←</span>
-                  <span>Exit Fullscreen (Esc)</span>
-                </button>
-                <span aria-hidden="true" className="h-3 w-px bg-[#4a4063]" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    onRoomSound?.("click");
-                    setMode("desk");
-                  }}
-                  className="rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-slate-200/90 hover:bg-white/10 hover:text-white transition-colors cursor-pointer"
-                >
-                  Desk Setup
-                </button>
-                <span aria-hidden="true" className="h-3 w-px bg-[#4a4063]" />
-                <button
-                  type="button"
-                  onClick={() => {
-                    onRoomSound?.("click");
-                    setMode("room");
-                  }}
-                  className="rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-teal-200/90 hover:bg-white/10 hover:text-teal-100 transition-colors cursor-pointer"
-                >
-                  Back to Room
-                </button>
-              </div>
-            )}
-          </div>
-
-          {/* Centered 65% Isometric Keyboard on Table */}
-          <div
-            aria-hidden={!isDesk}
-            className={`absolute left-[25.5%] top-[60.5%] w-[47.2%] z-20 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              isDesk
-                ? "opacity-100 translate-y-0 scale-100"
-                : "opacity-0 translate-y-6 scale-95 pointer-events-none invisible"
-            }`}
-          >
-            <IsometricKeyboard
-              onVirtualKey={onVirtualKey}
-              onKeySound={onKeySound}
-            />
-          </div>
-
-          {/* Isometric Mouse & Mousepad on Right Side of Table */}
-          <div
-            aria-hidden={!isDesk}
-            className={`absolute left-[72.8%] top-[59.6%] w-[20.6%] z-20 transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-              isDesk
-                ? "opacity-100 translate-y-0 scale-100"
-                : "opacity-0 translate-y-6 scale-95 pointer-events-none invisible"
-            }`}
-          >
-            <IsometricMouse onMouseSound={onMouseSound} />
-          </div>
+                <span aria-hidden="true">←</span>
+                <span>Exit Fullscreen (Esc)</span>
+              </button>
+              <span aria-hidden="true" className="h-3 w-px bg-[#4a4063]" />
+              <button
+                type="button"
+                onClick={() => {
+                  onRoomSound?.("click");
+                  setMode("room");
+                }}
+                className="rounded-full px-2 py-0.5 font-mono text-[10px] font-semibold tracking-wider text-teal-200/90 hover:bg-white/10 hover:text-teal-100 transition-colors cursor-pointer"
+              >
+                Back to Room
+              </button>
+            </div>
+          )}
         </div>
       </div>
     </DeskRoomContext.Provider>

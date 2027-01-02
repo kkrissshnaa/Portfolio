@@ -13,7 +13,17 @@ export interface RoomShadowMeta {
   readonly bottomPad: number;
 }
 
-export type RoomPackId = "iso_rooms" | "ternkiln_office" | "east_asia";
+export type RoomPackId =
+  | "iso_rooms"
+  | "ternkiln_office"
+  | "east_asia"
+  | "mansion_study"
+  | "icons_essential"
+  | "complete_ui_flat"
+  | "reffpixels"
+  | "ui_pack2"
+  | "m3x6"
+  | "sra_pixel_fonts";
 
 export interface RoomCreditEntry {
   readonly id: RoomPackId;
@@ -65,7 +75,9 @@ export type RoomPropId =
   | "wall-picture-landscape_se"
   | "jp4_03_bonsai_pine_pot_2x"
   | "jp3_02_bowl_ramen_2x"
-  | "jp1_07_katana_wooden_stand_2x";
+  | "jp1_07_katana_wooden_stand_2x"
+  | "mansion_armchair"
+  | "mansion_globe";
 
 export type RoomPropFacing = "SW" | "SE" | "neutral";
 export type RoomPropPlacement = "floor" | "wall" | "tabletop";
@@ -140,6 +152,69 @@ export const ROOM_CREDITS: Record<RoomPackId, RoomCreditEntry> = {
       "Krea 2 Community License v.1 — free for personal & commercial use, editable; no standalone redistribution or AI/ML training.",
     attributionNote: "No attribution required",
     nativeTilePx: [128, 64],
+  },
+  mansion_study: {
+    id: "mansion_study",
+    packName: "Mansion Study (Free version)",
+    author: "Mansion Study Pixel Art Pack",
+    license:
+      "Free for games, streams, and videos including monetized use; editing allowed; no standalone redistribution or resale.",
+    attributionNote: "Credit optional",
+    nativeTilePx: [24, 24],
+  },
+  icons_essential: {
+    id: "icons_essential",
+    packName: "Icons Essential (v1.2)",
+    author: "Crusenho Agus Hennihuno (https://crusenho.itch.io)",
+    license:
+      "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) — commercial & personal use and adaptation allowed with attribution, license link, and change notice.",
+    attributionNote: "Attribution required (CC BY 4.0)",
+    nativeTilePx: [16, 16],
+  },
+  complete_ui_flat: {
+    id: "complete_ui_flat",
+    packName: "Complete UI Essential Pack (Free)",
+    author: "Crusenho Agus Hennihuno (https://crusenho.itch.io)",
+    license:
+      "CC BY 4.0 (https://creativecommons.org/licenses/by/4.0/) — commercial & personal use and adaptation allowed with attribution, license link, and change notice.",
+    attributionNote: "Attribution required (CC BY 4.0)",
+    nativeTilePx: [32, 32],
+  },
+  reffpixels: {
+    id: "reffpixels",
+    packName: "Pixelart App Icons v5",
+    author: "Pablo Rodriguez (@ReffPixels, https://www.reffpixels.com/)",
+    license:
+      "Free for non-commercial personal use ONLY — never resell, distribute, or use in a commercial project.",
+    attributionNote: "Non-commercial personal use only",
+    nativeTilePx: [24, 24],
+  },
+  ui_pack2: {
+    id: "ui_pack2",
+    packName: "UI Assets Pack 2",
+    author: "UI Assets Pack 2",
+    license:
+      "Bundled UI sprite sheets (time & weather badges, letters, wax seals, pixel cursors); personal portfolio integration.",
+    attributionNote: "Check source pack terms before commercial redistribution",
+    nativeTilePx: [32, 32],
+  },
+  m3x6: {
+    id: "m3x6",
+    packName: "m3x6 Pixel Font",
+    author: "Daniel Linssen",
+    license:
+      "Bundled bitmap pixel font (`m3x6.ttf`, 16px native grid) used for compact UI coordinates and pixel hints.",
+    attributionNote: "Daniel Linssen (`m3x6`)",
+    nativeTilePx: [16, 16],
+  },
+  sra_pixel_fonts: {
+    id: "sra_pixel_fonts",
+    packName: "SRA Free Pixel Font Pack",
+    author: "LanaRo (SRAFreePixelFontPack)",
+    license:
+      "Bundled pixel font suite (`PixelHigh.ttf`, `PixelMiddle.ttf`, `PixelSmall.ttf`) used for retro HUD and OS accents.",
+    attributionNote: "LanaRo (SRAFreePixelFontPack)",
+    nativeTilePx: [16, 16],
   },
 };
 
@@ -528,6 +603,40 @@ export const ROOM_PROPS: Record<RoomPropId, RoomSpriteMeta> = {
     interactionText:
       "Dual katana display stand — open shipped engineering Projects.",
     suggestedAction: "open-projects",
+  },
+  mansion_armchair: {
+    id: "mansion_armchair",
+    src: "/assets/room/mansion_study/armchair_front-right.png",
+    width: 144,
+    height: 144,
+    opaqueBox: { x: 2, y: 2, width: 140, height: 142 },
+    bottomPad: 0,
+    scaleHint: 0.72,
+    facing: "SE",
+    placement: "floor",
+    label: "Study Armchair",
+    packId: "mansion_study",
+    packCredit: ROOM_CREDITS.mansion_study.packName,
+    interactionText:
+      "Fireside reading chair tucked beside the starlight rug.",
+    suggestedAction: "inspect",
+  },
+  mansion_globe: {
+    id: "mansion_globe",
+    src: "/assets/room/mansion_study/globe_front-left.png",
+    width: 96,
+    height: 144,
+    opaqueBox: { x: 14, y: 18, width: 74, height: 126 },
+    bottomPad: 0,
+    scaleHint: 0.62,
+    facing: "SW",
+    placement: "floor",
+    label: "Antique Study Globe",
+    packId: "mansion_study",
+    packCredit: ROOM_CREDITS.mansion_study.packName,
+    interactionText:
+      "Brass-meridian antique globe pinned to New Delhi · 28.6139° N, 77.2090° E.",
+    suggestedAction: "inspect",
   },
 };
 

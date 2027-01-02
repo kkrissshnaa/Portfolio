@@ -1,12 +1,12 @@
 "use client";
 
-import React from "react";
+import React, { useEffect, useRef, useState } from "react";
 import Image from "next/image";
 import { ROOM_PROPS, type RoomPropId, type RoomSpriteMeta } from "@/lib/roomAssets";
-import type { SceneViewMode } from "../IsometricDeskScene";
 import styles from "./RoomScene.module.css";
 import {
   computeGroundedLayout,
+  MANSION_PROP_LAYOUT,
   rectToPctStyle,
   STAGE_H,
   STAGE_W,
@@ -22,7 +22,6 @@ export interface HoveredPropInfo {
 }
 
 export interface RoomPropsLayerProps {
-  viewMode: SceneViewMode;
   fireplaceLit: boolean;
   lampOn: boolean;
   ramenBoostKey: number;
@@ -47,12 +46,22 @@ interface PlacedPropProps {
   ariaPressed?: boolean;
   spriteClassName?: string;
   spriteFilter?: string;
+  spriteWrapperClassName?: string;
+  onSpriteAnimationEnd?: () => void;
   glowRingClassName?: string;
-  smoothMove?: boolean;
   hitboxOverride?: StageRect;
   onHoverItem: (item: HoveredPropInfo | null) => void;
   onClick: () => void;
   children?: React.ReactNode;
+}
+
+function PixelReticleOverlay({ insetClass = "-inset-[5px]" }: { insetClass?: string }) {
+  return (
+    <span
+      aria-hidden="true"
+      className={`pointer-events-none absolute ${insetClass} opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100 ${styles.pixelReticle}`}
+    />
+  );
 }
 
 function GroundedInteractiveProp({
@@ -67,8 +76,9 @@ function GroundedInteractiveProp({
   ariaPressed,
   spriteClassName = "",
   spriteFilter,
-  glowRingClassName = "group-hover:ring-2 group-hover:ring-amber-300/75 group-hover:bg-amber-200/5",
-  smoothMove = false,
+  spriteWrapperClassName = "",
+  onSpriteAnimationEnd,
+  glowRingClassName = "group-hover:bg-amber-200/8",
   hitboxOverride,
   onHoverItem,
   onClick,
@@ -77,9 +87,6 @@ function GroundedInteractiveProp({
   const layout = computeGroundedLayout(meta, anchorX, anchorY, scale);
   const hitbox = hitboxOverride ?? layout.hitboxRect;
   const displayName = label ?? meta.label;
-  const transitionClass = smoothMove
-    ? "transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-    : "";
 
   return (
     <>
@@ -87,7 +94,7 @@ function GroundedInteractiveProp({
       {meta.shadow && (
         <div
           aria-hidden="true"
-          className={`pointer-events-none absolute ${transitionClass}`}
+          className="pointer-events-none absolute"
           style={{
             ...rectToPctStyle(layout.spriteRect),
             zIndex,
@@ -109,7 +116,8 @@ function GroundedInteractiveProp({
       {/* Sprite Layer */}
       <div
         aria-hidden="true"
-        className={`pointer-events-none absolute ${transitionClass}`}
+        onAnimationEnd={onSpriteAnimationEnd}
+        className={`pointer-events-none absolute ${spriteWrapperClassName}`}
         style={{
           ...rectToPctStyle(layout.spriteRect),
           zIndex,
@@ -129,7 +137,7 @@ function GroundedInteractiveProp({
         {children}
       </div>
 
-      {/* Accessible Hitbox Tightly Fitted to Opaque Pixels */}
+      {/* Accessible Hitbox Tightly Fitted to Opaque Pixels + Pixel Corner Reticle */}
       <button
         type="button"
         onClick={onClick}
@@ -155,12 +163,14 @@ function GroundedInteractiveProp({
         onBlur={() => onHoverItem(null)}
         aria-label={ariaLabel}
         aria-pressed={ariaPressed}
-        className={`group pointer-events-auto absolute cursor-pointer rounded-[4px] transition-all duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${transitionClass} ${glowRingClassName}`}
+        className={`group pointer-events-auto absolute cursor-pointer rounded-[2px] transition-all duration-200 focus-visible:outline-none ${glowRingClassName}`}
         style={{
           ...rectToPctStyle(hitbox),
           zIndex: zIndex + 1,
         }}
-      />
+      >
+        <PixelReticleOverlay />
+      </button>
     </>
   );
 }
@@ -170,8 +180,35 @@ function GroundedInteractiveProp({
  * alignment, 12-frame `steps(12)` animated fireplace, pixel steam, hero Workstation PC
  * CRT highlight, and crisp pixel hover tooltips.
  */
+function useTransientAnimation() {
+  const [active, setActive] = useState(false);
+  const rafRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (rafRef.current !== null) {
+        window.cancelAnimationFrame(rafRef.current);
+      }
+    };
+  }, []);
+
+  const trigger = () => {
+    setActive(false);
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+    }
+    rafRef.current = window.requestAnimationFrame(() => {
+      rafRef.current = null;
+      setActive(true);
+    });
+  };
+
+  const reset = () => setActive(false);
+
+  return { active, trigger, reset };
+}
+
 export function RoomPropsLayer({
-  viewMode,
   fireplaceLit,
   lampOn,
   ramenBoostKey,
@@ -183,97 +220,54 @@ export function RoomPropsLayer({
   onHoverItem,
   onTriggerProp,
 }: RoomPropsLayerProps) {
-  const isDesk = viewMode === "desk";
-
-  // Rug: hero centerpiece in "room" mode, peeks cleanly under desk front bridge in "desk" mode
+  const chairBounce = useTransientAnimation();
+  const globeSpin = useTransientAnimation();
+  // Rug: hero centerpiece on the honey-plank floor
   const rugMeta = ROOM_PROPS.rug_star_purple;
-  const rugPos = isDesk ? { x: 620, y: 696, scale: 7.0 } : { x: 620, y: 608, scale: 7.5 };
-  const rugHitboxOverride: StageRect | undefined = isDesk
-    ? { left: 530, top: 674, width: 180, height: 26 }
-    : undefined;
+  const rugPos = { x: 620, y: 608, scale: 7.5 };
 
-  // Wall props: placed in unobstructed wings in "desk" mode, cozy around back corner in "room" mode
-  const clockPos = isDesk
-    ? { x: 138, y: 354, scale: 2.4 }
-    : { x: 320, y: 298, scale: 2.4 };
-  const landscapePos = isDesk
-    ? { x: 214, y: 358, scale: 2.2 }
-    : { x: 432, y: 258, scale: 2.3 };
-  const hillsPos = isDesk
-    ? { x: 1004, y: 304, scale: 2.8 }
-    : { x: 902, y: 256, scale: 3.0 };
+  // Wall props positioned cleanly along starry SE/SW walls below fairy lights
+  const clockPos = { x: 320, y: 298, scale: 2.4 };
+  const landscapePos = { x: 432, y: 258, scale: 2.3 };
+  const hillsPos = { x: 902, y: 256, scale: 3.0 };
 
-  // Floor furniture: gathers cozily toward the starry back corner in "room" mode
-  const lampPos = isDesk
-    ? { x: 120, y: 472, scale: 3.5 }
-    : { x: 544, y: 312, scale: 3.5 };
-  const lampHitbox: StageRect = isDesk
-    ? { left: 99, top: 356, width: 42, height: 64 }
-    : { left: 523, top: 196, width: 42, height: 64 };
+  // Floor furniture gathered cozily around the starry back corner
+  const lampPos = { x: 544, y: 312, scale: 3.5 };
+  const lampHitbox: StageRect = { left: 523, top: 196, width: 42, height: 64 };
 
-  const chestPos = isDesk
-    ? { x: 215, y: 444, scale: 3.0 }
-    : { x: 430, y: 386, scale: 3.2 };
-  const chestHitbox: StageRect | undefined = isDesk
-    ? undefined
-    : { left: 388, top: 344, width: 84, height: 42 };
+  const chestPos = { x: 430, y: 386, scale: 3.2 };
+  const chestHitbox: StageRect = { left: 388, top: 344, width: 84, height: 42 };
 
-  const bookcasePos = isDesk
-    ? { x: 1008, y: 442, scale: 2.3 }
-    : { x: 904, y: 406, scale: 2.5 };
-  const bookcaseHitbox: StageRect = isDesk
-    ? { left: 972, top: 393, width: 70, height: 49 }
-    : { left: 862, top: 354, width: 84, height: 52 };
+  const bookcasePos = { x: 904, y: 406, scale: 2.5 };
+  const bookcaseHitbox: StageRect = { left: 862, top: 354, width: 84, height: 52 };
 
-  // Workstation PC sits flush on the flat walnut top plank of bookcase_low_walnut_SW in BOTH modes
+  // Workstation PC sits flush on the flat walnut top plank of bookcase_low_walnut_SW
   const pcMeta = ROOM_PROPS["desktop-computer-with-monitor_sw"];
-  const pcPos = isDesk
-    ? { x: 1004, y: 392, scale: 1.8 }
-    : { x: 902, y: 352, scale: 1.9 };
+  const pcPos = { x: 902, y: 352, scale: 1.9 };
   const pcLayout = computeGroundedLayout(pcMeta, pcPos.x, pcPos.y, pcPos.scale);
 
   // Animated 12-frame Fireplace uses an exact 64x64 sprite box scaled 3x (192x192 in stage space)
   const fireplaceMeta = ROOM_PROPS.fireplace_lit_SW_64x64_12f;
-  const fireplacePos = isDesk ? { x: 1106, y: 478 } : { x: 744, y: 334 };
-  const fireplaceLayout = computeGroundedLayout(
-    fireplaceMeta,
-    fireplacePos.x,
-    fireplacePos.y,
-    3,
-  );
-  const fireplaceHitbox: StageRect = isDesk
-    ? { left: 1046, top: 326, width: 108, height: 146 }
-    : { left: 682, top: 180, width: 124, height: 154 };
+  const fireplaceLayout = computeGroundedLayout(fireplaceMeta, 744, 334, 3);
+  const fireplaceHitbox: StageRect = { left: 682, top: 180, width: 124, height: 154 };
 
-  const monsteraPos = isDesk
-    ? { x: 122, y: 492, scale: 2.4 }
-    : { x: 316, y: 428, scale: 2.8 };
-  const katanaPos = isDesk
-    ? { x: 196, y: 540, scale: 0.85 }
-    : { x: 996, y: 476, scale: 1.0 };
+  const monsteraPos = { x: 316, y: 428, scale: 2.8 };
+  const katanaPos = { x: 996, y: 476, scale: 1.0 };
 
-  // Tabletop props rest on left walnut desk in "desk" mode, and flush on Chest lid / back corner in "room" mode
-  const bonsaiPos = isDesk
-    ? { x: 272, y: 534, scale: 1.2 }
-    : { x: 626, y: 336, scale: 1.25 };
-  const ramenPos = isDesk
-    ? { x: 256, y: 584, scale: 1.85 }
-    : { x: 412, y: 331, scale: 1.45 };
-  const coffeePos = isDesk
-    ? { x: 252, y: 644, scale: 2.35 }
-    : { x: 446, y: 342, scale: 1.9 };
+  // Cozy tabletop & corner props (bonsai beside lamp/hearth, ramen & coffee flush on chest lid)
+  const bonsaiPos = { x: 626, y: 336, scale: 1.25 };
+  const ramenPos = { x: 412, y: 331, scale: 1.45 };
+  const coffeePos = { x: 446, y: 342, scale: 1.9 };
 
   return (
     <>
-      {/* 1. Starlight Woven Rug (Hero center floor in room view, peeks under desk bridge in desk view) */}
+      {/* 1. Starlight Woven Rug */}
       <GroundedInteractiveProp
         meta={rugMeta}
         anchorX={rugPos.x}
         anchorY={rugPos.y}
         scale={rugPos.scale}
-        zIndex={isDesk ? 32 : 34}
-        smoothMove
-        hitboxOverride={rugHitboxOverride}
+        zIndex={34}
         hint="Click for starlight sparkle burst"
         ariaLabel="Starlight Woven Rug — click to trigger starlight sparkle"
         onHoverItem={onHoverItem}
@@ -315,10 +309,9 @@ export function RoomPropsLayer({
         anchorY={clockPos.y}
         scale={clockPos.scale}
         zIndex={36}
-        smoothMove
         label="Studio Wall Clock"
-        hint={`Local time ${clockTimeLabel} — Click → Open Terminal`}
-        ariaLabel={`Studio Wall Clock showing ${clockTimeLabel} — click to open Terminal`}
+        hint={`Local time ${clockTimeLabel} — Click → Ready Terminal (tap PC)`}
+        ariaLabel={`Studio Wall Clock showing ${clockTimeLabel} — click to ready Terminal`}
         onHoverItem={onHoverItem}
         onClick={() => onTriggerProp("wall-clock_se")}
       />
@@ -330,10 +323,9 @@ export function RoomPropsLayer({
         anchorY={landscapePos.y}
         scale={landscapePos.scale}
         zIndex={36}
-        smoothMove
         label="Meadow Landscape Frame"
-        hint="Click → Open About Me"
-        ariaLabel="Meadow Landscape Frame — click to open About Me"
+        hint="Click → Ready About Me (tap PC)"
+        ariaLabel="Meadow Landscape Frame — click to ready About Me"
         onHoverItem={onHoverItem}
         onClick={() => onTriggerProp("wall-picture-landscape_se")}
       />
@@ -345,7 +337,6 @@ export function RoomPropsLayer({
         anchorY={hillsPos.y}
         scale={hillsPos.scale}
         zIndex={36}
-        smoothMove
         hint="Click → Cycle XP Wallpaper"
         ariaLabel="Golden Hills Painting — click to cycle Windows XP desktop wallpaper"
         onHoverItem={onHoverItem}
@@ -359,7 +350,6 @@ export function RoomPropsLayer({
         anchorY={lampPos.y}
         scale={lampPos.scale}
         zIndex={37}
-        smoothMove
         hitboxOverride={lampHitbox}
         hint={lampOn ? "Lamp ON — Click to turn off" : "Lamp OFF — Click to light up"}
         ariaLabel={`Brass Floor Lamp (currently ${lampOn ? "on" : "off"})`}
@@ -373,31 +363,29 @@ export function RoomPropsLayer({
         onClick={() => onTriggerProp("floor_lamp_on_brass")}
       />
 
-      {/* 6. Walnut Storage Chest (supports Ramen & Coffee atop lid in "room" mode) */}
+      {/* 6. Walnut Storage Chest (supports Ramen & Coffee atop lid) */}
       <GroundedInteractiveProp
         meta={ROOM_PROPS.chest_walnut_SW}
         anchorX={chestPos.x}
         anchorY={chestPos.y}
         scale={chestPos.scale}
         zIndex={38}
-        smoothMove
         hitboxOverride={chestHitbox}
-        hint="Click → Open Archive / Recycle Bin"
-        ariaLabel="Walnut Storage Chest — click to open Recycle Bin"
+        hint="Click → Ready Archive / Recycle Bin (tap PC)"
+        ariaLabel="Walnut Storage Chest — click to ready Recycle Bin"
         onHoverItem={onHoverItem}
         onClick={() => onTriggerProp("chest_walnut_SW")}
       />
 
-      {/* 7. Low Walnut Bookcase (right wing in "desk", cozy back-right SW wall in "room") */}
+      {/* 7. Low Walnut Bookcase (back-right SW wall) */}
       <GroundedInteractiveProp
         meta={ROOM_PROPS.bookcase_low_walnut_SW}
         anchorX={bookcasePos.x}
         anchorY={bookcasePos.y}
         scale={bookcasePos.scale}
         zIndex={38}
-        smoothMove
-        hint="Click → Open Skills Matrix"
-        ariaLabel="Walnut Bookshelf — click to open Skills Matrix"
+        hint="Click → Ready Skills Matrix (tap PC)"
+        ariaLabel="Walnut Bookshelf — click to ready Skills Matrix"
         hitboxOverride={bookcaseHitbox}
         onHoverItem={onHoverItem}
         onClick={() => onTriggerProp("bookcase_low_walnut_SW")}
@@ -406,7 +394,7 @@ export function RoomPropsLayer({
       {/* 8. Hero Workstation Desktop PC Grounded Flush on Walnut Bookcase Top */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute z-[40] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="pointer-events-none absolute z-[40]"
         style={rectToPctStyle(pcLayout.spriteRect)}
       >
         <div
@@ -471,15 +459,17 @@ export function RoomPropsLayer({
         }
         onBlur={() => onHoverItem(null)}
         aria-label="Workstation PC — click to launch Fullscreen Desktop Showcase"
-        className="group pointer-events-auto absolute z-[41] cursor-pointer rounded-md ring-1 ring-cyan-300/45 shadow-[0_0_12px_rgba(56,189,248,0.22)] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:ring-2 hover:ring-cyan-300 hover:bg-cyan-300/10 hover:shadow-[0_0_22px_rgba(56,189,248,0.6)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-cyan-300"
+        className="group pointer-events-auto absolute z-[41] cursor-pointer rounded-md ring-1 ring-cyan-300/45 shadow-[0_0_12px_rgba(56,189,248,0.22)] transition-all duration-200 hover:bg-cyan-300/10 hover:shadow-[0_0_22px_rgba(56,189,248,0.6)] focus-visible:outline-none"
         style={rectToPctStyle(pcLayout.hitboxRect)}
-      />
+      >
+        <PixelReticleOverlay insetClass="-inset-[6px]" />
+      </button>
 
       {/* 9. Animated 12-Frame Cozy Stone Fireplace (10fps steps(12) on 3x 64x64 sprite box) */}
       {fireplaceMeta.shadow && (
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute z-[40] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+          className="pointer-events-none absolute z-[40]"
           style={rectToPctStyle(fireplaceLayout.spriteRect)}
         >
           <Image
@@ -497,7 +487,7 @@ export function RoomPropsLayer({
 
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute z-[41] overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
+        className="pointer-events-none absolute z-[41] overflow-hidden transition-[filter] duration-300"
         style={{
           ...rectToPctStyle(fireplaceLayout.spriteRect),
           filter: fireplaceLit
@@ -565,9 +555,11 @@ export function RoomPropsLayer({
         onBlur={() => onHoverItem(null)}
         aria-label={`Cozy Stone Fireplace (currently ${fireplaceLit ? "lit" : "embers"})`}
         aria-pressed={fireplaceLit}
-        className="pointer-events-auto absolute z-[42] cursor-pointer rounded-md border border-transparent transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] hover:border-orange-300/70 hover:bg-orange-400/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-300"
+        className="group pointer-events-auto absolute z-[42] cursor-pointer rounded-md border border-transparent transition-all duration-200 hover:bg-orange-400/8 focus-visible:outline-none"
         style={rectToPctStyle(fireplaceHitbox)}
-      />
+      >
+        <PixelReticleOverlay insetClass="-inset-[6px]" />
+      </button>
 
       {/* 10. Monstera Plant */}
       <GroundedInteractiveProp
@@ -576,7 +568,6 @@ export function RoomPropsLayer({
         anchorY={monsteraPos.y}
         scale={monsteraPos.scale}
         zIndex={42}
-        smoothMove
         hint="Click to mist Monstera"
         ariaLabel="Monstera Plant — click to mist leaves"
         onHoverItem={onHoverItem}
@@ -590,7 +581,6 @@ export function RoomPropsLayer({
         anchorY={katanaPos.y}
         scale={katanaPos.scale}
         zIndex={43}
-        smoothMove
         hint="Click for blade glint"
         ariaLabel="Katana Display Stand — click to inspect craftsmanship"
         onHoverItem={onHoverItem}
@@ -610,14 +600,13 @@ export function RoomPropsLayer({
         )}
       </GroundedInteractiveProp>
 
-      {/* 12. Pine Bonsai (left walnut desk in "desk" mode, cozy corner beside Lamp & Hearth in "room" mode) */}
+      {/* 12. Pine Bonsai (cozy corner beside Lamp & Hearth) */}
       <GroundedInteractiveProp
         meta={ROOM_PROPS.jp4_03_bonsai_pine_pot_2x}
         anchorX={bonsaiPos.x}
         anchorY={bonsaiPos.y}
         scale={bonsaiPos.scale}
-        zIndex={isDesk ? 47 : 42}
-        smoothMove
+        zIndex={42}
         hint="Click for bonsai zen"
         ariaLabel="Pine Bonsai — click for zen moment"
         onHoverItem={onHoverItem}
@@ -629,14 +618,13 @@ export function RoomPropsLayer({
         />
       </GroundedInteractiveProp>
 
-      {/* 13. Midnight Ramen Bowl + Animated Pixel Steam (desk in "desk", flush on Chest lid in "room") */}
+      {/* 13. Midnight Ramen Bowl + Animated Pixel Steam (flush on Chest lid) */}
       <GroundedInteractiveProp
         meta={ROOM_PROPS.jp3_02_bowl_ramen_2x}
         anchorX={ramenPos.x}
         anchorY={ramenPos.y}
         scale={ramenPos.scale}
-        zIndex={isDesk ? 47 : 43}
-        smoothMove
+        zIndex={43}
         hint="Click to boost steam!"
         ariaLabel="Midnight Ramen Bowl — click to heat up steam"
         onHoverItem={onHoverItem}
@@ -665,14 +653,13 @@ export function RoomPropsLayer({
         </div>
       </GroundedInteractiveProp>
 
-      {/* 14. Coffee Mug & Thermos + Animated Pixel Steam (desk in "desk", flush on Chest lid in "room") */}
+      {/* 14. Coffee Mug & Thermos + Animated Pixel Steam (flush on Chest lid) */}
       <GroundedInteractiveProp
         meta={ROOM_PROPS["coffee-mug-and-thermos_sw"]}
         anchorX={coffeePos.x}
         anchorY={coffeePos.y}
         scale={coffeePos.scale}
-        zIndex={isDesk ? 47 : 43}
-        smoothMove
+        zIndex={43}
         hint="Click for espresso top-up"
         ariaLabel="Coffee Mug and Thermos — click to top up espresso"
         onHoverItem={onHoverItem}
@@ -700,6 +687,44 @@ export function RoomPropsLayer({
         </div>
       </GroundedInteractiveProp>
 
+      {/* 15. Study Armchair (Mansion Study — front-right beside Starlight Rug) */}
+      <GroundedInteractiveProp
+        meta={ROOM_PROPS.mansion_armchair}
+        anchorX={MANSION_PROP_LAYOUT.mansion_armchair.anchorX}
+        anchorY={MANSION_PROP_LAYOUT.mansion_armchair.anchorY}
+        scale={MANSION_PROP_LAYOUT.mansion_armchair.scale}
+        zIndex={MANSION_PROP_LAYOUT.mansion_armchair.zIndex}
+        spriteFilter="brightness(0.84) saturate(0.95)"
+        spriteWrapperClassName={chairBounce.active ? styles.chairSettleBounce : ""}
+        onSpriteAnimationEnd={chairBounce.reset}
+        hint="Fireside reading spot — Click to settle in"
+        ariaLabel="Study Armchair — fireside reading chair beside the starlight rug"
+        onHoverItem={onHoverItem}
+        onClick={() => {
+          chairBounce.trigger();
+          onTriggerProp("mansion_armchair");
+        }}
+      />
+
+      {/* 16. Antique Study Globe (Mansion Study — right floor corner beside Katana & Bookcase) */}
+      <GroundedInteractiveProp
+        meta={ROOM_PROPS.mansion_globe}
+        anchorX={MANSION_PROP_LAYOUT.mansion_globe.anchorX}
+        anchorY={MANSION_PROP_LAYOUT.mansion_globe.anchorY}
+        scale={MANSION_PROP_LAYOUT.mansion_globe.scale}
+        zIndex={MANSION_PROP_LAYOUT.mansion_globe.zIndex}
+        spriteFilter="brightness(0.86) saturate(0.95)"
+        spriteWrapperClassName={globeSpin.active ? styles.globeSpinBounce : ""}
+        onSpriteAnimationEnd={globeSpin.reset}
+        hint="New Delhi · 28.6139° N, 77.2090° E — Click to spin"
+        ariaLabel="Antique Study Globe — click to inspect studio coordinates"
+        onHoverItem={onHoverItem}
+        onClick={() => {
+          globeSpin.trigger();
+          onTriggerProp("mansion_globe");
+        }}
+      />
+
       {/* Crisp Pixel Hover / Focus Tooltip */}
       {hoveredItem && (
         <div
@@ -711,11 +736,11 @@ export function RoomPropsLayer({
             top: `${(Math.max(hoveredItem.anchorY, 92) / STAGE_H) * 100}%`,
           }}
         >
-          <div className="whitespace-nowrap rounded-[4px] border border-amber-300/70 bg-[#120e1e]/95 px-2.5 py-1 shadow-[0_6px_18px_rgba(4,2,10,0.85)] backdrop-blur-sm">
-            <div className="font-mono text-[10px] font-bold tracking-[0.06em] text-amber-200">
+          <div className="whitespace-nowrap rounded-[2px] border-2 border-amber-300/75 bg-[#120e1e]/95 px-2.5 py-1.5 shadow-[0_6px_18px_rgba(4,2,10,0.88)] backdrop-blur-sm">
+            <div className="font-pixel-high text-[20px] leading-none tracking-[0.04em] text-amber-200">
               {hoveredItem.label}
             </div>
-            <div className="font-mono text-[9px] tracking-[0.03em] text-slate-200/90">
+            <div className="mt-0.5 font-m3x6 text-[16px] leading-none tracking-[0.02em] text-slate-200/95">
               {hoveredItem.hint}
             </div>
           </div>

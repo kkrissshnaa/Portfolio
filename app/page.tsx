@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import Image from "next/image";
 import {
   IsometricDeskScene,
   type RoomSoundKind,
@@ -8,15 +9,93 @@ import {
 } from "@/components/desk/IsometricDeskScene";
 import { XpDesktop, type LaunchAppSignal } from "@/components/os/XpDesktop";
 import type { AppId } from "@/components/os/types";
-import type { VirtualKeySignal } from "@/components/os/apps/TerminalApp";
 import { soundFx } from "@/lib/soundFx";
 
+const WEATHER_CYCLE = ["clear", "cloudy", "rain", "storm"] as const;
+type WeatherMood = (typeof WEATHER_CYCLE)[number];
+
+type TimePhase =
+  | "predawn"
+  | "sunrise"
+  | "noon"
+  | "afternoon"
+  | "dusk"
+  | "midnight";
+
+interface TimeSnapshot {
+  readonly phase: TimePhase;
+  readonly label: string;
+  readonly clock: string;
+}
+
+const WEATHER_META: Record<
+  WeatherMood,
+  {
+    readonly label: string;
+    readonly sprite: string | null;
+    readonly badgeClass: string;
+    readonly subTextClass: string;
+  }
+> = {
+  clear: {
+    label: "Clear",
+    sprite: null,
+    badgeClass: "border-[#4a3f66] hover:border-amber-300/75",
+    subTextClass: "text-amber-200/90",
+  },
+  cloudy: {
+    label: "Cloudy",
+    sprite: "/assets/ui/pack2/weather_cloudy_night.png",
+    badgeClass: "border-slate-400/60 hover:border-slate-300",
+    subTextClass: "text-slate-300",
+  },
+  rain: {
+    label: "Rain",
+    sprite: "/assets/ui/pack2/weather_rain_night.png",
+    badgeClass: "border-sky-400/65 hover:border-sky-300",
+    subTextClass: "text-sky-200",
+  },
+  storm: {
+    label: "Storm",
+    sprite: "/assets/ui/pack2/weather_storm_night.png",
+    badgeClass: "border-indigo-400/75 hover:border-amber-300",
+    subTextClass: "text-indigo-200",
+  },
+};
+
+function getLocalTimeSnapshot(now = new Date()): TimeSnapshot {
+  const h = now.getHours();
+  const m = now.getMinutes();
+  const clock = `${String(h).padStart(2, "0")}:${String(m).padStart(2, "0")}`;
+
+  if (h >= 5 && h <= 7) {
+    return { phase: "sunrise", label: "Sunrise", clock };
+  }
+  if (h >= 8 && h <= 13) {
+    return { phase: "noon", label: "Daylight", clock };
+  }
+  if (h >= 14 && h <= 16) {
+    return { phase: "afternoon", label: "Afternoon", clock };
+  }
+  if (h >= 17 && h <= 19) {
+    return { phase: "dusk", label: "Dusk", clock };
+  }
+  if (h >= 20 || h === 0) {
+    return { phase: "midnight", label: "Midnight", clock };
+  }
+  return { phase: "predawn", label: "Pre-Dawn", clock };
+}
+
 export default function HomePage() {
-  const [viewMode, setViewMode] = useState<SceneViewMode>("desk");
+  const [viewMode, setViewMode] = useState<SceneViewMode>("room");
   const [isMuted, setIsMuted] = useState(false);
-  const [virtualKeySignal, setVirtualKeySignal] =
-    useState<VirtualKeySignal | null>(null);
-  const virtualKeySeqRef = useRef(0);
+  const [weatherMood, setWeatherMood] = useState<WeatherMood>("clear");
+  const [timeSnapshot, setTimeSnapshot] = useState<TimeSnapshot>({
+    phase: "midnight",
+    label: "Midnight",
+    clock: "--:--",
+  });
+  const headerRef = useRef<HTMLElement | null>(null);
   const [launchAppSignal, setLaunchAppSignal] =
     useState<LaunchAppSignal | null>(null);
   const launchAppSeqRef = useRef(0);
@@ -25,6 +104,22 @@ export default function HomePage() {
   useEffect(() => {
     soundFx.setMuted(isMuted);
   }, [isMuted]);
+
+  useEffect(() => {
+    const syncTime = () => setTimeSnapshot(getLocalTimeSnapshot());
+    syncTime();
+    const intervalId = window.setInterval(syncTime, 30_000);
+    return () => window.clearInterval(intervalId);
+  }, []);
+
+  useEffect(() => {
+    if (viewMode !== "fullscreen") return;
+    const headerEl = headerRef.current;
+    const active = document.activeElement;
+    if (headerEl && active instanceof HTMLElement && headerEl.contains(active)) {
+      active.blur();
+    }
+  }, [viewMode]);
 
   const handleSelectViewMode = useCallback((mode: SceneViewMode) => {
     soundFx.playMouseClick(0);
@@ -37,7 +132,7 @@ export default function HomePage() {
 
   const handleToggleZoom = useCallback(() => {
     soundFx.playMouseClick(0);
-    setViewMode((prev) => (prev === "fullscreen" ? "desk" : "fullscreen"));
+    setViewMode((prev) => (prev === "fullscreen" ? "room" : "fullscreen"));
   }, []);
 
   const handleToggleMute = useCallback(() => {
@@ -50,6 +145,18 @@ export default function HomePage() {
       return next;
     });
   }, []);
+
+  const handleCycleWeather = useCallback(() => {
+    const currentIdx = WEATHER_CYCLE.indexOf(weatherMood);
+    const nextMood = WEATHER_CYCLE[(currentIdx + 1) % WEATHER_CYCLE.length];
+    setWeatherMood(nextMood);
+    soundFx.playMouseClick(0);
+    window.dispatchEvent(
+      new CustomEvent<WeatherMood>("portfolio:weather-mood", {
+        detail: nextMood,
+      }),
+    );
+  }, [weatherMood]);
 
   const handleOpenApp = useCallback((appId: AppId) => {
     launchAppSeqRef.current += 1;
@@ -73,77 +180,112 @@ export default function HomePage() {
     }
   }, []);
 
-  const handleKeySound = useCallback((code: string) => {
-    soundFx.playKeyClick(code);
-  }, []);
-
-  const handleMouseSound = useCallback((button: number) => {
-    soundFx.playMouseClick(button);
-  }, []);
-
-  const handleVirtualKey = useCallback((key: string, code: string) => {
-    virtualKeySeqRef.current += 1;
-    setVirtualKeySignal({
-      key,
-      code,
-      seq: virtualKeySeqRef.current,
-    });
-  }, []);
-
   const isFullscreen = viewMode === "fullscreen";
   const isRoom = viewMode === "room";
-  const isDesk = viewMode === "desk";
+  const weatherMeta = WEATHER_META[weatherMood];
+  const weatherBadgeSrc =
+    weatherMeta.sprite ?? `/assets/ui/pack2/time_${timeSnapshot.phase}.png`;
+  const nextMood =
+    WEATHER_CYCLE[
+      (WEATHER_CYCLE.indexOf(weatherMood) + 1) % WEATHER_CYCLE.length
+    ];
 
   return (
-    <main className="relative flex-1 w-full min-h-dvh bg-[#0e0b16] overflow-hidden">
+    <main className="pixel-ui-cursor relative flex-1 w-full min-h-dvh bg-[#0e0b16] overflow-hidden">
       {/* Minimal Indie HUD Corner Bar */}
       <header
-        aria-label="Desk HUD controls"
+        ref={headerRef}
+        inert={isFullscreen}
+        aria-label="Room HUD controls"
         className="pointer-events-none fixed inset-x-0 top-0 z-40 flex flex-wrap items-start justify-between gap-2 px-2.5 pt-2.5 sm:px-3.5 sm:pt-3"
       >
-        {/* Top-Left Compact Brand Pill */}
-        <div className="pointer-events-auto inline-flex items-center gap-2 rounded-[5px] border border-[#3d3451] bg-[#161220]/90 px-2.5 py-1 shadow-[0_6px_18px_rgba(5,4,10,0.65)] backdrop-blur-sm">
+        {/* Top-Left Pixel-Framed Brand Badge */}
+        <div className="pixel-panel-dark pointer-events-auto relative inline-flex min-h-[34px] items-center gap-2 px-3 py-1 backdrop-blur-sm">
+          {/* Crisp UI_Flat_Frame01a/Banner corner pixel rivets */}
           <span
             aria-hidden="true"
-            className="animate-hud-pulse h-1.5 w-1.5 shrink-0 rounded-full bg-emerald-400 shadow-[0_0_8px_#34d399]"
+            className="pointer-events-none absolute left-0.5 top-0.5 h-[3px] w-[3px] bg-amber-300/75"
           />
-          <span className="font-mono text-[9.5px] sm:text-[10.5px] font-bold tracking-[0.12em] text-slate-100 whitespace-nowrap">
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute right-0.5 top-0.5 h-[3px] w-[3px] bg-amber-300/75"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0.5 left-0.5 h-[3px] w-[3px] bg-slate-400/55"
+          />
+          <span
+            aria-hidden="true"
+            className="pointer-events-none absolute bottom-0.5 right-0.5 h-[3px] w-[3px] bg-slate-400/55"
+          />
+
+          <span
+            aria-hidden="true"
+            className="animate-hud-pulse h-2 w-2 shrink-0 bg-emerald-400 shadow-[0_0_8px_#34d399]"
+          />
+          <span className="font-pixel-high text-[16px] sm:text-[18px] leading-none tracking-[0.06em] text-slate-100 whitespace-nowrap">
             KRISHNA // ISOMETRIC PORTFOLIO OS
           </span>
         </div>
 
-        {/* Top-Right View Mode Pills & Sound Control + Live Hint */}
+        {/* Top-Right Time & Weather Jewel + View Mode Pills + Sound Control */}
         <div className="flex flex-col items-end gap-1">
           <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-1.5">
+            {/* Interactive Time & Weather Pixel Widget */}
+            <button
+              type="button"
+              onClick={handleCycleWeather}
+              aria-label={`Studio time ${timeSnapshot.clock} (${timeSnapshot.label}), weather ${weatherMeta.label}. Click to switch to ${WEATHER_META[nextMood].label}.`}
+              title={`Sky: ${timeSnapshot.label} (${timeSnapshot.clock}) - Weather: ${weatherMeta.label}. Click to cycle weather (${WEATHER_META[nextMood].label}).`}
+              className={`pixel-panel-dark inline-flex min-h-[34px] items-center gap-1.5 px-2 py-0.5 backdrop-blur-sm transition-colors cursor-pointer ${weatherMeta.badgeClass}`}
+            >
+              <Image
+                src={weatherBadgeSrc}
+                alt=""
+                width={48}
+                height={48}
+                unoptimized
+                loading="eager"
+                className="h-7 w-7 shrink-0 object-contain pixelated"
+              />
+              <span className="flex flex-col items-start text-left">
+                <span className="font-pixel-mid text-[16px] leading-[0.85] tracking-[0.04em] text-slate-100 whitespace-nowrap">
+                  {timeSnapshot.clock}
+                </span>
+                <span
+                  className={`font-pixel-small text-[16px] leading-[0.85] tracking-[0.04em] whitespace-nowrap ${weatherMeta.subTextClass}`}
+                >
+                  {weatherMeta.label}
+                </span>
+              </span>
+            </button>
+
             <div
               role="group"
               aria-label="Scene view modes"
-              className="inline-flex items-center gap-1 rounded-[6px] border border-[#3d3451] bg-[#161220]/90 p-0.5 shadow-[0_6px_18px_rgba(5,4,10,0.65)] backdrop-blur-sm"
+              className="pixel-panel-dark inline-flex min-h-[34px] items-center gap-1 p-0.5 backdrop-blur-sm"
             >
-              <button
-                type="button"
-                onClick={() => handleSelectViewMode("desk")}
-                aria-pressed={isDesk}
-                title="Show desk setup with interactive keyboard, mouse, and XP monitor"
-                className={`rounded-[4px] px-2 py-1 font-mono text-[10px] font-bold tracking-[0.06em] transition-colors cursor-pointer ${isDesk
-                    ? "bg-amber-500/22 text-amber-100 ring-1 ring-amber-400/60"
-                    : "text-slate-300 hover:bg-white/5 hover:text-white"
-                  }`}
-              >
-                Desk Setup
-              </button>
-
               <button
                 type="button"
                 onClick={() => handleSelectViewMode("room")}
                 aria-pressed={isRoom}
-                title="Hide desk peripherals to explore the full 2.5D isometric room"
-                className={`rounded-[4px] px-2 py-1 font-mono text-[10px] font-bold tracking-[0.06em] transition-colors cursor-pointer ${isRoom
-                    ? "bg-teal-500/22 text-teal-100 ring-1 ring-teal-400/60"
-                    : "text-slate-300 hover:bg-white/5 hover:text-white"
-                  }`}
+                title="Explore the interactive 2.5D isometric studio room"
+                className={`inline-flex items-center gap-1.5 border px-2 py-1 font-pixel-mid text-[16px] leading-none tracking-[0.04em] transition-colors cursor-pointer ${
+                  isRoom
+                    ? "border-teal-400/75 bg-teal-500/22 text-teal-100 shadow-[inset_0_1px_0_rgba(153,246,228,0.28)]"
+                    : "border-transparent text-slate-300 hover:bg-white/5 hover:text-white"
+                }`}
               >
-                Room View
+                <Image
+                  src="/assets/icons/essential/Home.png"
+                  alt=""
+                  width={16}
+                  height={16}
+                  unoptimized
+                  loading="eager"
+                  className="h-4 w-4 shrink-0 pixelated"
+                />
+                <span>Room View</span>
               </button>
 
               <button
@@ -151,12 +293,22 @@ export default function HomePage() {
                 onClick={() => handleSelectViewMode("fullscreen")}
                 aria-pressed={isFullscreen}
                 title="Open full-viewport Windows XP Portfolio OS showcase"
-                className={`rounded-[4px] px-2 py-1 font-mono text-[10px] font-bold tracking-[0.06em] transition-colors cursor-pointer ${isFullscreen
-                    ? "bg-sky-500/25 text-sky-100 ring-1 ring-sky-400/65"
-                    : "text-amber-200/95 hover:bg-white/5 hover:text-amber-100"
-                  }`}
+                className={`inline-flex items-center gap-1.5 border px-2 py-1 font-pixel-mid text-[16px] leading-none tracking-[0.04em] transition-colors cursor-pointer ${
+                  isFullscreen
+                    ? "border-sky-400/75 bg-sky-500/25 text-sky-100 shadow-[inset_0_1px_0_rgba(186,230,253,0.28)]"
+                    : "border-transparent text-amber-200/95 hover:bg-white/5 hover:text-amber-100"
+                }`}
               >
-                Fullscreen OS
+                <Image
+                  src="/assets/icons/essential/Monitor.png"
+                  alt=""
+                  width={16}
+                  height={16}
+                  unoptimized
+                  loading="eager"
+                  className="h-4 w-4 shrink-0 pixelated"
+                />
+                <span>Fullscreen OS</span>
               </button>
             </div>
 
@@ -166,77 +318,49 @@ export default function HomePage() {
               aria-pressed={isMuted}
               title={
                 isMuted
-                  ? "Unmute tactile desk & OS audio"
-                  : "Mute tactile desk & OS audio"
+                  ? "Unmute room & OS audio"
+                  : "Mute room & OS audio"
               }
-              className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.08em] shadow-[0_6px_18px_rgba(5,4,10,0.65)] backdrop-blur-sm transition-colors cursor-pointer ${isMuted
-                  ? "border-[#3c344f] bg-[#161220]/90 text-slate-400 hover:border-slate-500/60 hover:text-slate-200"
-                  : "border-[#3d4d58] bg-[#161220]/90 text-teal-200 hover:border-teal-400/60 hover:bg-[#1a1829]"
-                }`}
+              className={`pixel-panel-dark inline-flex min-h-[34px] items-center gap-1.5 px-2.5 py-1 font-pixel-mid text-[16px] leading-none tracking-[0.04em] backdrop-blur-sm transition-colors cursor-pointer ${
+                isMuted
+                  ? "border-[#3c344f] text-slate-400 hover:border-slate-500/60 hover:text-slate-200"
+                  : "border-[#3d5b66] text-teal-200 hover:border-teal-400/65 hover:bg-[#1a1829]"
+              }`}
             >
-              <svg
-                viewBox="0 0 16 16"
-                className="h-3 w-3 shrink-0"
-                fill="none"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-                aria-hidden="true"
-              >
-                <polygon
-                  points="2.5,6 5.5,6 9,3 9,13 5.5,10 2.5,10"
-                  fill="currentColor"
-                />
-                {isMuted ? (
-                  <>
-                    <line
-                      x1="11.5"
-                      y1="5.5"
-                      x2="14.5"
-                      y2="10.5"
-                      className="text-rose-400"
-                    />
-                    <line
-                      x1="14.5"
-                      y1="5.5"
-                      x2="11.5"
-                      y2="10.5"
-                      className="text-rose-400"
-                    />
-                  </>
-                ) : (
-                  <>
-                    <path d="M11.2 5.6C12.2 6.8 12.2 9.2 11.2 10.4" />
-                    <path d="M13 3.9C14.7 6 14.7 10 13 12.1" />
-                  </>
-                )}
-              </svg>
+              <Image
+                src={
+                  isMuted
+                    ? "/assets/icons/essential/SpeakerMute.png"
+                    : "/assets/icons/essential/SpeakerOn.png"
+                }
+                alt=""
+                width={16}
+                height={16}
+                unoptimized
+                loading="eager"
+                className="h-4 w-4 shrink-0 pixelated"
+              />
               <span>{isMuted ? "Muted" : "Sound On"}</span>
             </button>
           </div>
 
           <p
-            className={`hidden sm:block rounded px-1.5 py-0.5 font-mono text-[9.5px] tracking-[0.04em] text-slate-300/75 transition-opacity duration-300 ${isFullscreen ? "opacity-0" : "opacity-100"
-              }`}
+            className={`hidden sm:block px-1.5 py-0.5 font-pixel-small text-[16px] leading-none tracking-[0.03em] text-slate-300/80 transition-opacity duration-300 ${
+              isFullscreen ? "opacity-0" : "opacity-100"
+            }`}
           >
-            {isRoom
-              ? "Click interactive room props (PC, bookcase, art, chest)"
-              : "Press keys & move mouse — hardware tracks live"}
+            Click interactive room props - tap Workstation PC for Fullscreen OS
           </p>
         </div>
       </header>
 
-      {/* Interactive 2.5D Isometric Desk + Room + Hosted Windows XP Portfolio OS*/}
+      {/* Interactive 2.5D Isometric Room + Hosted Windows XP Portfolio OS */}
       <IsometricDeskScene
         viewMode={viewMode}
         onChangeViewMode={handleChangeViewMode}
         onOpenApp={handleOpenApp}
         onSwitchWallpaper={handleSwitchWallpaper}
         onRoomSound={handleRoomSound}
-        onKeySound={handleKeySound}
-        onMouseSound={handleMouseSound}
-        onVirtualKey={handleVirtualKey}
         isZoomed={isFullscreen}
         onToggleZoom={handleToggleZoom}
       >
@@ -245,7 +369,6 @@ export default function HomePage() {
           onToggleZoom={handleToggleZoom}
           isMuted={isMuted}
           onToggleMute={handleToggleMute}
-          virtualKeySignal={virtualKeySignal}
           launchAppSignal={launchAppSignal}
           switchWallpaperSignal={switchWallpaperSignal}
           className="xp-desktop-scope"

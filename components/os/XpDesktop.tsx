@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { XP_README_TEXT } from "@/lib/portfolioData";
 import { soundFx } from "@/lib/soundFx";
 import type { AppId, DesktopIconDef, WindowState } from "./types";
@@ -32,7 +32,7 @@ export interface XpDesktopProps {
   className?: string;
 }
 
-type WallpaperId = "bliss" | "twilight" | "amber";
+type WallpaperId = "bliss-classic" | "bliss" | "twilight" | "amber";
 
 interface WallpaperDef {
   id: WallpaperId;
@@ -40,6 +40,7 @@ interface WallpaperDef {
 }
 
 const WALLPAPERS: WallpaperDef[] = [
+  { id: "bliss-classic", label: "Bliss Classic" },
   { id: "bliss", label: "Bliss Pixel Hills" },
   { id: "twilight", label: "Twilight Archive" },
   { id: "amber", label: "Amber Mesa" },
@@ -158,6 +159,30 @@ function createInitialWindows(): WindowState[] {
 }
 
 function DesktopWallpaper({ id }: { id: WallpaperId }) {
+  if (id === "bliss-classic") {
+    return (
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+        style={{
+          background:
+            "linear-gradient(180deg, #1A6CE0 0%, #4BA3F2 48%, #68B83F 62%, #3D9421 100%)",
+        }}
+      >
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img
+          src="/assets/xp/bliss-classic.webp"
+          alt=""
+          draggable={false}
+          onError={(e) => {
+            e.currentTarget.style.display = "none";
+          }}
+          className="h-full w-full object-cover object-center select-none"
+        />
+      </div>
+    );
+  }
+
   if (id === "twilight") {
     return (
       <div
@@ -508,6 +533,10 @@ export function XpDesktop({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  useLayoutEffect(() => {
+    isZoomedRef.current = isZoomed;
+  }, [isZoomed]);
 
   useEffect(() => {
     const enteredZoom = isZoomed && !prevIsZoomedRef.current;
@@ -919,7 +948,7 @@ export function XpDesktop({
                       openApp(icon.id);
                     }
                   }}
-                  className={`flex w-[66px] flex-col items-center gap-0.5 rounded-[3px] border px-1 py-1 text-center transition-colors cursor-pointer ${
+                  className={`flex w-[66px] flex-col items-center gap-0.5 rounded-[3px] border px-0.5 py-1 text-center transition-colors cursor-pointer ${
                     isSelected
                       ? "border-[#72B4FF] bg-[#316AC5]/70"
                       : "border-transparent hover:bg-white/15"
@@ -927,14 +956,14 @@ export function XpDesktop({
                 >
                   <XpAppIcon
                     appId={icon.id}
-                    size={26}
+                    size={32}
                     className="drop-shadow-[1px_2px_2px_rgba(0,0,0,0.6)]"
                   />
                   <span
-                    className="line-clamp-2 w-full text-[10px] font-medium leading-[1.15] text-white"
+                    className="font-pixel-small line-clamp-2 w-full text-[16px] leading-[1.1] tracking-[0.02em] text-white"
                     style={{
                       textShadow:
-                        "0 1px 2px rgba(0, 0, 0, 0.95), 1px 1px 1px rgba(0, 0, 0, 0.85)",
+                        "0 1px 0 rgba(0, 0, 0, 0.95), 1px 1px 0 rgba(0, 0, 0, 0.9), 0 1px 3px rgba(0, 0, 0, 0.9)",
                     }}
                   >
                     {label}
