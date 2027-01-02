@@ -8,15 +8,12 @@ import {
 } from "@/components/desk/IsometricDeskScene";
 import { XpDesktop, type LaunchAppSignal } from "@/components/os/XpDesktop";
 import type { AppId } from "@/components/os/types";
-import type { VirtualKeySignal } from "@/components/os/apps/TerminalApp";
 import { soundFx } from "@/lib/soundFx";
 
 export default function HomePage() {
-  const [viewMode, setViewMode] = useState<SceneViewMode>("desk");
+  const [viewMode, setViewMode] = useState<SceneViewMode>("room");
   const [isMuted, setIsMuted] = useState(false);
-  const [virtualKeySignal, setVirtualKeySignal] =
-    useState<VirtualKeySignal | null>(null);
-  const virtualKeySeqRef = useRef(0);
+  const headerRef = useRef<HTMLElement | null>(null);
   const [launchAppSignal, setLaunchAppSignal] =
     useState<LaunchAppSignal | null>(null);
   const launchAppSeqRef = useRef(0);
@@ -25,6 +22,15 @@ export default function HomePage() {
   useEffect(() => {
     soundFx.setMuted(isMuted);
   }, [isMuted]);
+
+  useEffect(() => {
+    if (viewMode !== "fullscreen") return;
+    const headerEl = headerRef.current;
+    const active = document.activeElement;
+    if (headerEl && active instanceof HTMLElement && headerEl.contains(active)) {
+      active.blur();
+    }
+  }, [viewMode]);
 
   const handleSelectViewMode = useCallback((mode: SceneViewMode) => {
     soundFx.playMouseClick(0);
@@ -37,7 +43,7 @@ export default function HomePage() {
 
   const handleToggleZoom = useCallback(() => {
     soundFx.playMouseClick(0);
-    setViewMode((prev) => (prev === "fullscreen" ? "desk" : "fullscreen"));
+    setViewMode((prev) => (prev === "fullscreen" ? "room" : "fullscreen"));
   }, []);
 
   const handleToggleMute = useCallback(() => {
@@ -73,32 +79,16 @@ export default function HomePage() {
     }
   }, []);
 
-  const handleKeySound = useCallback((code: string) => {
-    soundFx.playKeyClick(code);
-  }, []);
-
-  const handleMouseSound = useCallback((button: number) => {
-    soundFx.playMouseClick(button);
-  }, []);
-
-  const handleVirtualKey = useCallback((key: string, code: string) => {
-    virtualKeySeqRef.current += 1;
-    setVirtualKeySignal({
-      key,
-      code,
-      seq: virtualKeySeqRef.current,
-    });
-  }, []);
-
   const isFullscreen = viewMode === "fullscreen";
   const isRoom = viewMode === "room";
-  const isDesk = viewMode === "desk";
 
   return (
     <main className="relative flex-1 w-full min-h-dvh bg-[#0e0b16] overflow-hidden">
       {/* Minimal Indie HUD Corner Bar */}
       <header
-        aria-label="Desk HUD controls"
+        ref={headerRef}
+        inert={isFullscreen}
+        aria-label="Room HUD controls"
         className="pointer-events-none fixed inset-x-0 top-0 z-40 flex flex-wrap items-start justify-between gap-2 px-2.5 pt-2.5 sm:px-3.5 sm:pt-3"
       >
         {/* Top-Left Compact Brand Pill */}
@@ -122,22 +112,9 @@ export default function HomePage() {
             >
               <button
                 type="button"
-                onClick={() => handleSelectViewMode("desk")}
-                aria-pressed={isDesk}
-                title="Show desk setup with interactive keyboard, mouse, and XP monitor"
-                className={`rounded-[4px] px-2 py-1 font-mono text-[10px] font-bold tracking-[0.06em] transition-colors cursor-pointer ${isDesk
-                    ? "bg-amber-500/22 text-amber-100 ring-1 ring-amber-400/60"
-                    : "text-slate-300 hover:bg-white/5 hover:text-white"
-                  }`}
-              >
-                Desk Setup
-              </button>
-
-              <button
-                type="button"
                 onClick={() => handleSelectViewMode("room")}
                 aria-pressed={isRoom}
-                title="Hide desk peripherals to explore the full 2.5D isometric room"
+                title="Explore the interactive 2.5D isometric studio room"
                 className={`rounded-[4px] px-2 py-1 font-mono text-[10px] font-bold tracking-[0.06em] transition-colors cursor-pointer ${isRoom
                     ? "bg-teal-500/22 text-teal-100 ring-1 ring-teal-400/60"
                     : "text-slate-300 hover:bg-white/5 hover:text-white"
@@ -166,8 +143,8 @@ export default function HomePage() {
               aria-pressed={isMuted}
               title={
                 isMuted
-                  ? "Unmute tactile desk & OS audio"
-                  : "Mute tactile desk & OS audio"
+                  ? "Unmute room & OS audio"
+                  : "Mute room & OS audio"
               }
               className={`inline-flex items-center gap-1.5 rounded-[5px] border px-2.5 py-1 font-mono text-[10px] font-bold tracking-[0.08em] shadow-[0_6px_18px_rgba(5,4,10,0.65)] backdrop-blur-sm transition-colors cursor-pointer ${isMuted
                   ? "border-[#3c344f] bg-[#161220]/90 text-slate-400 hover:border-slate-500/60 hover:text-slate-200"
@@ -220,23 +197,18 @@ export default function HomePage() {
             className={`hidden sm:block rounded px-1.5 py-0.5 font-mono text-[9.5px] tracking-[0.04em] text-slate-300/75 transition-opacity duration-300 ${isFullscreen ? "opacity-0" : "opacity-100"
               }`}
           >
-            {isRoom
-              ? "Click interactive room props (PC, bookcase, art, chest)"
-              : "Press keys & move mouse — hardware tracks live"}
+            Click interactive room props — tap Workstation PC for Fullscreen OS
           </p>
         </div>
       </header>
 
-      {/* Interactive 2.5D Isometric Desk + Room + Hosted Windows XP Portfolio OS*/}
+      {/* Interactive 2.5D Isometric Room + Hosted Windows XP Portfolio OS */}
       <IsometricDeskScene
         viewMode={viewMode}
         onChangeViewMode={handleChangeViewMode}
         onOpenApp={handleOpenApp}
         onSwitchWallpaper={handleSwitchWallpaper}
         onRoomSound={handleRoomSound}
-        onKeySound={handleKeySound}
-        onMouseSound={handleMouseSound}
-        onVirtualKey={handleVirtualKey}
         isZoomed={isFullscreen}
         onToggleZoom={handleToggleZoom}
       >
@@ -245,7 +217,6 @@ export default function HomePage() {
           onToggleZoom={handleToggleZoom}
           isMuted={isMuted}
           onToggleMute={handleToggleMute}
-          virtualKeySignal={virtualKeySignal}
           launchAppSignal={launchAppSignal}
           switchWallpaperSignal={switchWallpaperSignal}
           className="xp-desktop-scope"

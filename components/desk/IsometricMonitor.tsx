@@ -114,6 +114,7 @@ export function IsometricMonitor({
           >
             {/* Hosted OS Content — stays mounted so app state persists across standby & view modes */}
             <div
+              inert={!powerOn}
               className={`relative w-full h-full flex-1 min-h-0 transition-opacity duration-300 ${
                 powerOn ? "opacity-100" : "opacity-0 pointer-events-none"
               }`}
@@ -202,7 +203,7 @@ export function IsometricMonitor({
               type="button"
               onClick={onToggleZoom}
               disabled={!onToggleZoom}
-              title={isZoomed ? "Return to full desk diorama" : "Zoom into ultrawide screen"}
+              title={isZoomed ? "Back to Room" : "Fullscreen OS"}
               aria-pressed={isZoomed}
               className="inline-flex items-center gap-1 px-2 py-0.5 rounded-[3px] border border-[#4a405e] bg-[#15111d] hover:border-amber-400/60 hover:bg-[#1e1829] text-[8px] sm:text-[9px] font-mono font-bold tracking-wider text-amber-200/95 transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-default"
             >
@@ -232,7 +233,7 @@ export function IsometricMonitor({
                   </>
                 )}
               </svg>
-              <span>{isZoomed ? "DESK VIEW" : "ZOOM IN"}</span>
+              <span>{isZoomed ? "ROOM VIEW" : "FULLSCREEN"}</span>
             </button>
 
             <button

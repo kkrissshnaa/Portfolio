@@ -200,8 +200,8 @@ export function XpTaskbar({
           <button
             type="button"
             onClick={onToggleZoom}
-            title={isZoomed ? "Zoom out to full desk" : "Zoom into monitor"}
-            aria-label={isZoomed ? "Zoom out to full desk" : "Zoom into monitor"}
+            title={isZoomed ? "Back to Room" : "Fullscreen OS"}
+            aria-label={isZoomed ? "Back to Room" : "Fullscreen OS"}
             aria-pressed={isZoomed}
             className={`flex h-5 w-5 items-center justify-center rounded-[2px] cursor-pointer ${
               isZoomed
