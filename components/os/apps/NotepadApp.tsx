@@ -11,6 +11,7 @@ export interface NotepadAppProps {
 }
 
 type MenuKey = "file" | "edit" | "format" | "help";
+type FileActionId = "new" | "save" | "export" | "reset";
 
 const DEFAULT_README_TEXT = `========================================================
   KRISHNA BHARDWAJ — PORTFOLIO OS (WINDOWS XP EDITION)
@@ -28,6 +29,43 @@ Quick Tips:
 
 Built with Next.js 16, React 19, TypeScript & Tailwind CSS.
 `;
+
+/**
+ * Dropdown menu trigger and popup panel for the Notepad XP menu bar.
+ */
+function XpMenu({
+  label,
+  active,
+  onToggle,
+  children,
+}: {
+  label: string;
+  active: boolean;
+  onToggle: () => void;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="relative">
+      <button
+        type="button"
+        onClick={onToggle}
+        className={`px-2 py-0.5 leading-none cursor-pointer ${
+          active
+            ? "bg-[#316AC5] text-white"
+            : "text-[#111111] hover:bg-[#316AC5] hover:text-white"
+        }`}
+      >
+        {label}
+      </button>
+
+      {active && (
+        <div className="absolute top-full left-0 z-50 min-w-[152px] border border-[#8A867A] bg-white py-0.5 text-[11px] text-[#111111] shadow-[2px_2px_6px_rgba(0,0,0,0.28)]">
+          {children}
+        </div>
+      )}
+    </div>
+  );
+}
 
 /**
  * Classic Windows XP Notepad with interactive menus, editable monospace buffer,
@@ -180,37 +218,64 @@ export function NotepadApp({
     });
   };
 
+  const toggleMenu = (key: MenuKey) => {
+    setOpenMenu((prev) => (prev === key ? null : key));
+  };
+
+  const handleFileAction = (id: FileActionId) => {
+    switch (id) {
+      case "new":
+        handleClear();
+        break;
+      case "save":
+        handleSaveSnapshot();
+        break;
+      case "export":
+        handleDownload();
+        break;
+      case "reset":
+        handleReset();
+        break;
+    }
+  };
+
   const charCount = text.length;
   const lineCount = text.length === 0 ? 1 : text.split("\n").length;
 
-  const fileActions = [
+  const fileActions: Array<{
+    id: FileActionId;
+    label: string;
+    menuLabel: string;
+    title: string;
+    icon: string;
+  }> = [
     {
+      id: "new",
       label: "New",
       menuLabel: "New (Clear)",
       title: "New (Clear Buffer)",
       icon: "/assets/icons/essential/Document.png",
-      onClick: handleClear,
     },
     {
+      id: "save",
       label: savedNotice ? "Saved!" : "Save",
       menuLabel: "Save Buffer",
       title: "Save Buffer",
       icon: "/assets/icons/essential/FloppyDisk.png",
-      onClick: handleSaveSnapshot,
     },
     {
+      id: "export",
       label: "Export",
       menuLabel: `Save As ${fileName}`,
       title: `Export ${fileName}`,
       icon: "/assets/icons/essential/Download.png",
-      onClick: handleDownload,
     },
     {
+      id: "reset",
       label: "Reset",
       menuLabel: "Reset README",
       title: `Reset ${fileName}`,
       icon: "/assets/icons/essential/Restart.png",
-      onClick: handleReset,
     },
   ];
 
@@ -225,139 +290,121 @@ export function NotepadApp({
         className="relative flex h-[22px] shrink-0 items-center justify-between border-b border-[#ACA899] bg-[#ECE9D8] px-1 text-[11px] select-none"
       >
         <div className="flex items-center gap-0.5">
-          {(["file", "edit", "format", "help"] as MenuKey[]).map((key) => {
-            const label = key.charAt(0).toUpperCase() + key.slice(1);
-            const active = openMenu === key;
-            return (
-              <div key={key} className="relative">
+          <XpMenu
+            label="File"
+            active={openMenu === "file"}
+            onToggle={() => toggleMenu("file")}
+          >
+            {fileActions.map((action, idx) => (
+              <React.Fragment key={action.title}>
+                {idx === 2 && (
+                  <div className="my-0.5 border-t border-[#DCDCDC]" />
+                )}
                 <button
                   type="button"
-                  onClick={() => setOpenMenu(active ? null : key)}
-                  className={`px-2 py-0.5 leading-none cursor-pointer ${
-                    active
-                      ? "bg-[#316AC5] text-white"
-                      : "text-[#111111] hover:bg-[#316AC5] hover:text-white"
-                  }`}
+                  onClick={() => handleFileAction(action.id)}
+                  className="flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
                 >
-                  {label}
+                  <Image
+                    src={action.icon}
+                    alt=""
+                    width={14}
+                    height={14}
+                    unoptimized
+                    draggable={false}
+                    className="pixelated h-3.5 w-3.5 shrink-0 object-contain"
+                  />
+                  <span>{action.menuLabel}</span>
                 </button>
+              </React.Fragment>
+            ))}
+          </XpMenu>
 
-                {active && (
-                  <div className="absolute top-full left-0 z-50 min-w-[152px] border border-[#8A867A] bg-white py-0.5 text-[11px] text-[#111111] shadow-[2px_2px_6px_rgba(0,0,0,0.28)]">
-                    {key === "file" &&
-                      fileActions.map((action, idx) => (
-                        <React.Fragment key={action.title}>
-                          {idx === 2 && (
-                            <div className="my-0.5 border-t border-[#DCDCDC]" />
-                          )}
-                          <button
-                            type="button"
-                            onClick={action.onClick}
-                            className="flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
-                          >
-                            <Image
-                              src={action.icon}
-                              alt=""
-                              width={14}
-                              height={14}
-                              unoptimized
-                              draggable={false}
-                              className="pixelated h-3.5 w-3.5 shrink-0 object-contain"
-                            />
-                            <span>{action.menuLabel}</span>
-                          </button>
-                        </React.Fragment>
-                      ))}
+          <XpMenu
+            label="Edit"
+            active={openMenu === "edit"}
+            onToggle={() => toggleMenu("edit")}
+          >
+            <button
+              type="button"
+              onClick={handleSelectAll}
+              className="flex w-full items-center justify-between px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
+            >
+              <span>Select All</span>
+              <span className="text-[10px] opacity-70">Ctrl+A</span>
+            </button>
+            <button
+              type="button"
+              onClick={handleInsertTimestamp}
+              className="flex w-full items-center justify-between px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
+            >
+              <span>Time/Date</span>
+            </button>
+            <div className="my-0.5 border-t border-[#DCDCDC]" />
+            <button
+              type="button"
+              onClick={handleClear}
+              className="flex w-full items-center justify-between px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
+            >
+              <span>Clear Buffer</span>
+            </button>
+          </XpMenu>
 
-                    {key === "edit" && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={handleSelectAll}
-                          className="flex w-full items-center justify-between px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
-                        >
-                          <span>Select All</span>
-                          <span className="text-[10px] opacity-70">Ctrl+A</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={handleInsertTimestamp}
-                          className="flex w-full items-center justify-between px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
-                        >
-                          <span>Time/Date</span>
-                        </button>
-                        <div className="my-0.5 border-t border-[#DCDCDC]" />
-                        <button
-                          type="button"
-                          onClick={handleClear}
-                          className="flex w-full items-center justify-between px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
-                        >
-                          <span>Clear Buffer</span>
-                        </button>
-                      </>
-                    )}
+          <XpMenu
+            label="Format"
+            active={openMenu === "format"}
+            onToggle={() => toggleMenu("format")}
+          >
+            {[
+              {
+                label: "Word Wrap",
+                checked: wordWrap,
+                toggle: () => setWordWrap((prev) => !prev),
+              },
+              {
+                label: "Larger Font",
+                checked: largeFont,
+                toggle: () => setLargeFont((prev) => !prev),
+              },
+              {
+                label: "Pixel Font",
+                checked: pixelFont,
+                toggle: () => setPixelFont((prev) => !prev),
+              },
+            ].map((item) => (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => {
+                  item.toggle();
+                  setOpenMenu(null);
+                }}
+                className="flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
+              >
+                <span className="w-3 font-bold">
+                  {item.checked ? "✓" : ""}
+                </span>
+                <span>{item.label}</span>
+              </button>
+            ))}
+          </XpMenu>
 
-                    {key === "format" && (
-                      <>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setWordWrap((prev) => !prev);
-                            setOpenMenu(null);
-                          }}
-                          className="flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
-                        >
-                          <span className="w-3 font-bold">
-                            {wordWrap ? "✓" : ""}
-                          </span>
-                          <span>Word Wrap</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setLargeFont((prev) => !prev);
-                            setOpenMenu(null);
-                          }}
-                          className="flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
-                        >
-                          <span className="w-3 font-bold">
-                            {largeFont ? "✓" : ""}
-                          </span>
-                          <span>Larger Font</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setPixelFont((prev) => !prev);
-                            setOpenMenu(null);
-                          }}
-                          className="flex w-full items-center gap-2 px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
-                        >
-                          <span className="w-3 font-bold">
-                            {pixelFont ? "✓" : ""}
-                          </span>
-                          <span>Pixel Font</span>
-                        </button>
-                      </>
-                    )}
-
-                    {key === "help" && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setShowAbout(true);
-                          setOpenMenu(null);
-                        }}
-                        className="flex w-full items-center px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
-                      >
-                        <span>About Notepad</span>
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-            );
-          })}
+          <XpMenu
+            label="Help"
+            active={openMenu === "help"}
+            onToggle={() => toggleMenu("help")}
+          >
+            <button
+              type="button"
+              onClick={() => {
+                setShowAbout(true);
+                setOpenMenu(null);
+              }}
+              className="flex w-full items-center px-3 py-1 text-left hover:bg-[#316AC5] hover:text-white cursor-pointer"
+            >
+              <span>About Notepad</span>
+            </button>
+          </XpMenu>
         </div>
 
         <span className="flex items-center gap-1 pr-1.5 text-[10px] text-[#615E54]">
@@ -381,7 +428,7 @@ export function NotepadApp({
             <button
               key={action.title}
               type="button"
-              onClick={action.onClick}
+              onClick={() => handleFileAction(action.id)}
               title={action.title}
               className="inline-flex items-center gap-1 rounded-[2px] border border-t-white border-l-white border-r-[#7A776D] border-b-[#7A776D] bg-[#ECE9D8] px-1.5 py-0.5 font-medium hover:bg-[#F5F3EC] cursor-pointer"
             >
