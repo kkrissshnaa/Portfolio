@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { XP_README_TEXT } from "@/lib/portfolioData";
 import { soundFx } from "@/lib/soundFx";
 import type { AppId, DesktopIconDef, WindowState } from "./types";
@@ -508,6 +508,10 @@ export function XpDesktop({
     observer.observe(el);
     return () => observer.disconnect();
   }, []);
+
+  useLayoutEffect(() => {
+    isZoomedRef.current = isZoomed;
+  }, [isZoomed]);
 
   useEffect(() => {
     const enteredZoom = isZoomed && !prevIsZoomedRef.current;
