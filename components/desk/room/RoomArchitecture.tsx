@@ -2,7 +2,6 @@
 
 import React, { useId } from "react";
 import Image from "next/image";
-import type { SceneViewMode } from "../IsometricDeskScene";
 import styles from "./RoomScene.module.css";
 import {
   buildRoomTiles,
@@ -11,12 +10,12 @@ import {
   rectToPctStyle,
   STAGE_H,
   STAGE_W,
+  type StageRect,
 } from "./roomLayout";
 
 export type FairyLightsMode = "twinkle" | "steady" | "off";
 
 export interface RoomArchitectureProps {
-  viewMode: SceneViewMode;
   lightsMode: FairyLightsMode;
   lampOn: boolean;
   fireplaceLit: boolean;
@@ -32,30 +31,56 @@ export interface RoomArchitectureProps {
 
 const ROOM_TILES = buildRoomTiles();
 
+interface FairyLightZone {
+  readonly id: string;
+  readonly ariaLabel: string;
+  readonly anchorX: number;
+  readonly anchorY: number;
+  readonly rect: StageRect;
+}
+
+const FAIRY_LIGHT_ZONES: readonly FairyLightZone[] = [
+  {
+    id: "fairy-lights-room-left-lower",
+    ariaLabel: "Toggle left fairy string lights",
+    anchorX: 200,
+    anchorY: 174,
+    rect: { left: 100, top: 174, width: 192, height: 96 },
+  },
+  {
+    id: "fairy-lights-room-apex",
+    ariaLabel: "Toggle upper corner fairy string lights",
+    anchorX: 620,
+    anchorY: 86,
+    rect: { left: 320, top: 36, width: 556, height: 128 },
+  },
+  {
+    id: "fairy-lights-room-right",
+    ariaLabel: "Toggle right fairy string lights",
+    anchorX: 1042,
+    anchorY: 174,
+    rect: { left: 940, top: 168, width: 204, height: 102 },
+  },
+];
+
 /**
  * Renders the floating 2.5D diamond room shell in deep cosmic indigo:
  * twinkling pixel stars outside the walls, cutaway wooden floor slab edge,
  * 6x6 honey plank floor tiles, starry SE/SW walls joined by starry_corner,
- * interactive fairy string lights, ambient warm lighting, and the foreground
- * studio desk bridge visible during "desk" mode.
+ * interactive fairy string lights, and ambient warm lighting.
  */
 export function RoomArchitecture({
-  viewMode,
   lightsMode,
   lampOn,
   fireplaceLit,
   onToggleLights,
   onHoverItem,
 }: RoomArchitectureProps) {
-  const isDesk = viewMode === "desk";
   const lightsActive = lightsMode !== "off";
   const uid = useId().replace(/:/g, "");
   const floatShadowId = `roomFloatShadow-${uid}`;
   const brassConeId = `brassLampCone-${uid}`;
   const hearthGlowId = `hearthFireGlow-${uid}`;
-  const deskTopId = `studioDeskTop-${uid}`;
-  const deskApronId = `studioDeskApron-${uid}`;
-  const deskPoolId = `deskWarmCenterPool-${uid}`;
 
   return (
     <>
@@ -253,39 +278,29 @@ export function RoomArchitecture({
           </radialGradient>
         </defs>
 
-        {/* Brass Lamp Golden Light Cone (tracks lamp position between desk & room modes) */}
+        {/* Brass Lamp Golden Light Cone */}
         <g
-          className="transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{
-            opacity: lampOn ? 1 : 0,
-            transform: isDesk ? "translate(0px, 0px)" : "translate(424px, -160px)",
-          }}
+          className="transition-opacity duration-300"
+          style={{ opacity: lampOn ? 1 : 0 }}
         >
-          <ellipse cx="148" cy="452" rx="145" ry="96" fill={`url(#${brassConeId})`} />
+          <ellipse cx="572" cy="292" rx="145" ry="96" fill={`url(#${brassConeId})`} />
           <polygon
-            points="116,374 138,374 205,498 86,498"
+            points="540,214 562,214 629,338 510,338"
             fill="#fbbf24"
             opacity="0.09"
           />
         </g>
 
-        {/* Fireplace Flickering Warm Glow (tracks hearth position between desk & room modes) */}
-        <g
-          className="transition-transform duration-500 ease-[cubic-bezier(0.22,1,0.36,1)]"
-          style={{
-            transform: isDesk ? "translate(0px, 0px)" : "translate(-352px, -122px)",
-          }}
-        >
-          <ellipse
-            cx="1096"
-            cy="456"
-            rx="148"
-            ry="92"
-            fill={`url(#${hearthGlowId})`}
-            className={fireplaceLit ? styles.fireLightCone : "transition-opacity duration-500"}
-            style={{ opacity: fireplaceLit ? undefined : 0.24 }}
-          />
-        </g>
+        {/* Fireplace Flickering Warm Glow */}
+        <ellipse
+          cx="744"
+          cy="334"
+          rx="148"
+          ry="92"
+          fill={`url(#${hearthGlowId})`}
+          className={fireplaceLit ? styles.fireLightCone : "transition-opacity duration-500"}
+          style={{ opacity: fireplaceLit ? undefined : 0.24 }}
+        />
       </svg>
 
       {/* Draped Fairy String Lights Along Top Wall Crown */}
@@ -343,330 +358,30 @@ export function RoomArchitecture({
       </svg>
 
       {/* Clickable Fairy Light Hit Zones Positioned Cleanly Along String Crown (Zero Overlap with Wall Art/Clock) */}
-      {isDesk ? (
-        <>
+      {FAIRY_LIGHT_ZONES.map((zone) => {
+        const hoverPayload = {
+          id: zone.id,
+          label: "Fairy String Lights",
+          hint: `Mode: ${lightsMode.toUpperCase()} — Click to cycle`,
+          anchorX: zone.anchorX,
+          anchorY: zone.anchorY,
+        };
+        return (
           <button
+            key={zone.id}
             type="button"
             onClick={onToggleLights}
-            onMouseEnter={() =>
-              onHoverItem({
-                id: "fairy-lights-left-outer",
-                label: "Fairy String Lights",
-                hint: `Mode: ${lightsMode.toUpperCase()} — Click to cycle`,
-                anchorX: 132,
-                anchorY: 254,
-              })
-            }
+            onMouseEnter={() => onHoverItem(hoverPayload)}
             onMouseLeave={() => onHoverItem(null)}
-            onFocus={() =>
-              onHoverItem({
-                id: "fairy-lights-left-outer",
-                label: "Fairy String Lights",
-                hint: `Mode: ${lightsMode.toUpperCase()} — Click to cycle`,
-                anchorX: 132,
-                anchorY: 254,
-              })
-            }
+            onFocus={() => onHoverItem(hoverPayload)}
             onBlur={() => onHoverItem(null)}
-            aria-label={`Toggle fairy string lights (currently ${lightsMode})`}
+            aria-label={`${zone.ariaLabel} (currently ${lightsMode})`}
             aria-pressed={lightsActive}
             className="pointer-events-auto absolute z-[35] cursor-pointer rounded-md border border-transparent transition-colors hover:border-amber-300/50 hover:bg-amber-300/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-            style={rectToPctStyle({ left: 96, top: 254, width: 70, height: 42 })}
+            style={rectToPctStyle(zone.rect)}
           />
-
-          <button
-            type="button"
-            onClick={onToggleLights}
-            onMouseEnter={() =>
-              onHoverItem({
-                id: "fairy-lights-left",
-                label: "Fairy String Lights",
-                hint: `Mode: ${lightsMode.toUpperCase()} — Click to cycle`,
-                anchorX: 219,
-                anchorY: 210,
-              })
-            }
-            onMouseLeave={() => onHoverItem(null)}
-            onFocus={() =>
-              onHoverItem({
-                id: "fairy-lights-left",
-                label: "Fairy String Lights",
-                hint: `Mode: ${lightsMode.toUpperCase()} — Click to cycle`,
-                anchorX: 219,
-                anchorY: 210,
-              })
-            }
-            onBlur={() => onHoverItem(null)}
-            aria-label={`Toggle fairy string lights along left wall (currently ${lightsMode})`}
-            aria-pressed={lightsActive}
-            className="pointer-events-auto absolute z-[35] cursor-pointer rounded-md border border-transparent transition-colors hover:border-amber-300/50 hover:bg-amber-300/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-            style={rectToPctStyle({ left: 174, top: 210, width: 90, height: 46 })}
-          />
-
-          <button
-            type="button"
-            onClick={onToggleLights}
-            onMouseEnter={() =>
-              onHoverItem({
-                id: "fairy-lights-right",
-                label: "Fairy String Lights",
-                hint: `Mode: ${lightsMode.toUpperCase()} — Click to cycle`,
-                anchorX: 1095,
-                anchorY: 218,
-              })
-            }
-            onMouseLeave={() => onHoverItem(null)}
-            onFocus={() =>
-              onHoverItem({
-                id: "fairy-lights-right",
-                label: "Fairy String Lights",
-                hint: `Mode: ${lightsMode.toUpperCase()} — Click to cycle`,
-                anchorX: 1095,
-                anchorY: 218,
-              })
-            }
-            onBlur={() => onHoverItem(null)}
-            aria-label={`Toggle fairy string lights on right wall (currently ${lightsMode})`}
-            aria-pressed={lightsActive}
-            className="pointer-events-auto absolute z-[35] cursor-pointer rounded-md border border-transparent transition-colors hover:border-amber-300/50 hover:bg-amber-300/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-            style={rectToPctStyle({ left: 1046, top: 218, width: 98, height: 74 })}
-          />
-        </>
-      ) : (
-        <>
-          <button
-            type="button"
-            onClick={onToggleLights}
-            onMouseEnter={() =>
-              onHoverItem({
-                id: "fairy-lights-room-left-lower",
-                label: "Fairy String Lights",
-                hint: `Mode: ${lightsMode.toUpperCase()} — Click to cycle`,
-                anchorX: 200,
-                anchorY: 174,
-              })
-            }
-            onMouseLeave={() => onHoverItem(null)}
-            onFocus={() =>
-              onHoverItem({
-                id: "fairy-lights-room-left-lower",
-                label: "Fairy String Lights",
-                hint: `Mode: ${lightsMode.toUpperCase()} — Click to cycle`,
-                anchorX: 200,
-                anchorY: 174,
-              })
-            }
-            onBlur={() => onHoverItem(null)}
-            aria-label={`Toggle left fairy string lights (currently ${lightsMode})`}
-            aria-pressed={lightsActive}
-            className="pointer-events-auto absolute z-[35] cursor-pointer rounded-md border border-transparent transition-colors hover:border-amber-300/50 hover:bg-amber-300/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-            style={rectToPctStyle({ left: 100, top: 174, width: 192, height: 96 })}
-          />
-
-          <button
-            type="button"
-            onClick={onToggleLights}
-            onMouseEnter={() =>
-              onHoverItem({
-                id: "fairy-lights-room-apex",
-                label: "Fairy String Lights",
-                hint: `Mode: ${lightsMode.toUpperCase()} — Click to cycle`,
-                anchorX: 620,
-                anchorY: 86,
-              })
-            }
-            onMouseLeave={() => onHoverItem(null)}
-            onFocus={() =>
-              onHoverItem({
-                id: "fairy-lights-room-apex",
-                label: "Fairy String Lights",
-                hint: `Mode: ${lightsMode.toUpperCase()} — Click to cycle`,
-                anchorX: 620,
-                anchorY: 86,
-              })
-            }
-            onBlur={() => onHoverItem(null)}
-            aria-label={`Toggle upper corner fairy string lights (currently ${lightsMode})`}
-            aria-pressed={lightsActive}
-            className="pointer-events-auto absolute z-[35] cursor-pointer rounded-md border border-transparent transition-colors hover:border-amber-300/50 hover:bg-amber-300/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-            style={rectToPctStyle({ left: 320, top: 36, width: 556, height: 128 })}
-          />
-
-          <button
-            type="button"
-            onClick={onToggleLights}
-            onMouseEnter={() =>
-              onHoverItem({
-                id: "fairy-lights-room-right",
-                label: "Fairy String Lights",
-                hint: `Mode: ${lightsMode.toUpperCase()} — Click to cycle`,
-                anchorX: 1042,
-                anchorY: 174,
-              })
-            }
-            onMouseLeave={() => onHoverItem(null)}
-            onFocus={() =>
-              onHoverItem({
-                id: "fairy-lights-room-right",
-                label: "Fairy String Lights",
-                hint: `Mode: ${lightsMode.toUpperCase()} — Click to cycle`,
-                anchorX: 1042,
-                anchorY: 174,
-              })
-            }
-            onBlur={() => onHoverItem(null)}
-            aria-label={`Toggle right fairy string lights (currently ${lightsMode})`}
-            aria-pressed={lightsActive}
-            className="pointer-events-auto absolute z-[35] cursor-pointer rounded-md border border-transparent transition-colors hover:border-amber-300/50 hover:bg-amber-300/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-300"
-            style={rectToPctStyle({ left: 940, top: 168, width: 204, height: 102 })}
-          />
-        </>
-      )}
-
-      {/* Grounded Foreground Studio Desk Bridge ("desk" mode only — hides smoothly in "room" mode) */}
-      <div
-        aria-hidden="true"
-        className={`pointer-events-none absolute inset-0 z-[45] transition-all duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] ${
-          isDesk
-            ? "opacity-100 translate-y-0"
-            : "opacity-0 translate-y-4"
-        }`}
-      >
-        <svg
-          viewBox={`0 0 ${STAGE_W} ${STAGE_H}`}
-          preserveAspectRatio="xMidYMid meet"
-          className="h-full w-full block overflow-visible"
-        >
-          <defs>
-            <linearGradient id={deskTopId} x1="0.1" y1="0" x2="0.92" y2="1">
-              <stop offset="0%" stopColor="#94613f" />
-              <stop offset="42%" stopColor="#774a2f" />
-              <stop offset="82%" stopColor="#5c3722" />
-              <stop offset="100%" stopColor="#482918" />
-            </linearGradient>
-            <linearGradient id={deskApronId} x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#4e2e1d" />
-              <stop offset="50%" stopColor="#3c2215" />
-              <stop offset="100%" stopColor="#2a170e" />
-            </linearGradient>
-            <radialGradient id={deskPoolId} cx="50%" cy="46%" r="48%">
-              <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.12" />
-              <stop offset="55%" stopColor="#fbbf24" stopOpacity="0.06" />
-              <stop offset="100%" stopColor="#000000" stopOpacity="0" />
-            </radialGradient>
-          </defs>
-
-          {/* Slender Dark Walnut Desk Legs Grounded onto the Honey-Plank Floor */}
-          <g>
-            {/* Floor contact shadows under inset front trestle legs */}
-            <ellipse cx="496" cy="713" rx="22" ry="7" fill="#170d08" opacity="0.58" />
-            <ellipse cx="744" cy="713" rx="22" ry="7" fill="#170d08" opacity="0.58" />
-
-            {/* Left inset trestle leg */}
-            <polygon
-              points="485,686 502,686 505,713 488,713"
-              fill="#3c2215"
-              stroke="#140b07"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
-            <polygon
-              points="502,686 509,682 511,708 505,713"
-              fill="#26150c"
-              stroke="#140b07"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-
-            {/* Right inset trestle leg */}
-            <polygon
-              points="738,686 755,686 752,713 735,713"
-              fill="#3c2215"
-              stroke="#140b07"
-              strokeWidth="1.6"
-              strokeLinejoin="round"
-            />
-            <polygon
-              points="738,686 731,682 729,708 735,713"
-              fill="#26150c"
-              stroke="#140b07"
-              strokeWidth="1.4"
-              strokeLinejoin="round"
-            />
-
-            {/* Cross-brace stretcher beam tucked high beneath the desk apron */}
-            <rect
-              x="501"
-              y="689"
-              width="238"
-              height="6"
-              fill="#2c1910"
-              stroke="#140b07"
-              strokeWidth="1.2"
-            />
-          </g>
-
-          {/* Desk Front Extruded Walnut Bevel & Underside Shadow */}
-          <polygon
-            points="210,674 1152,674 1152,690 210,690"
-            fill={`url(#${deskApronId})`}
-            stroke="#160d09"
-            strokeWidth="2"
-            strokeLinejoin="round"
-          />
-          <polygon
-            points="210,690 1152,690 1140,696 222,696"
-            fill="#24140c"
-            stroke="#120905"
-            strokeWidth="1.4"
-          />
-
-          {/* Main Studio Walnut Tabletop Surface (chamfered back-right corner leaves hearth & PC open) */}
-          <polygon
-            points="254,436 972,436 1096,482 1152,674 210,674"
-            fill={`url(#${deskTopId})`}
-            stroke="#170f0b"
-            strokeWidth="2.2"
-            strokeLinejoin="round"
-          />
-
-          {/* Subtle Wood Plank Grain Lines */}
-          <g stroke="#3b2215" strokeOpacity="0.28" strokeWidth="1.2">
-            <line x1="246" y1="480" x2="1095" y2="480" />
-            <line x1="234" y1="538" x2="1112" y2="538" />
-            <line x1="222" y1="604" x2="1132" y2="604" />
-          </g>
-
-          {/* Ambient Monitor/Lamp Tint Wash on Tabletop */}
-          <polygon
-            points="254,436 972,436 1096,482 1152,674 210,674"
-            fill={`url(#${deskPoolId})`}
-          />
-
-          {/* Warm Front Chamfer Edge Highlight */}
-          <line
-            x1="212"
-            y1="674"
-            x2="1150"
-            y2="674"
-            stroke="#bc8258"
-            strokeOpacity="0.48"
-            strokeWidth="2"
-          />
-
-          {/* Subtle Cohesive Desk Edge Detail (Front-Left Indie Sticky Note & Cable Grommet) */}
-          <g transform="translate(302, 650)" opacity="0.86">
-            <polygon
-              points="-18,-8 18,-8 22,8 -16,8"
-              fill="#f7d774"
-              stroke="#2a2012"
-              strokeWidth="1.2"
-            />
-            <line x1="-11" y1="-2" x2="10" y2="-2" stroke="#8c6d1f" strokeWidth="1.2" />
-            <line x1="-11" y1="3" x2="5" y2="3" stroke="#8c6d1f" strokeWidth="1.2" />
-          </g>
-        </svg>
-      </div>
+        );
+      })}
     </>
   );
 }

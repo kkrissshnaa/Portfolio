@@ -27,14 +27,13 @@ function formatLocalClock(): string {
 
 /**
  * Interactive 2.5D isometric pixel-art room diorama floating in a starry cosmos
- * built from staged room assets in `public/assets/room/`. Supports seamless
- * coexistence between "desk" mode (bridging foreground walnut studio desk
- * beneath the monitor/keyboard/mouse) and "room" mode (unobstructed room view),
- * plus direct Fullscreen Desktop Showcase launch via the Workstation PC prop.
+ * built from staged room assets in `public/assets/room/`. Renders the sole
+ * Room View layout with interactive room props and direct Fullscreen Desktop
+ * Showcase launch via the Workstation PC prop.
  */
 export function IsometricBackdrop({ className = "" }: IsometricBackdropProps) {
   const roomActions = useDeskRoomActions();
-  const viewMode = roomActions?.viewMode ?? "desk";
+  const viewMode = roomActions?.viewMode ?? "room";
 
   const [fireplaceLit, setFireplaceLit] = useState(true);
   const [lampOn, setLampOn] = useState(true);
@@ -121,31 +120,31 @@ export function IsometricBackdrop({ className = "" }: IsometricBackdropProps) {
         case "painting_hills_SW": {
           roomActions?.playRoomSound("click");
           roomActions?.switchWallpaper();
-          showToast("Wallpaper cycled!");
+          showToast("Wallpaper cycled — tap PC to view");
           break;
         }
         case "wall-picture-landscape_se": {
           roomActions?.playRoomSound("open");
           roomActions?.openApp("about");
-          showToast("Opened About Me");
+          showToast("About Me ready — tap PC to view");
           break;
         }
         case "wall-clock_se": {
           roomActions?.playRoomSound("open");
           roomActions?.openApp("terminal");
-          showToast(`Studio time ${clockTimeLabel} — Terminal opened`);
+          showToast(`Studio time ${clockTimeLabel} — Terminal ready, tap PC`);
           break;
         }
         case "bookcase_low_walnut_SW": {
           roomActions?.playRoomSound("open");
           roomActions?.openApp("skills");
-          showToast("Opened Skills Matrix");
+          showToast("Skills Matrix ready — tap PC to view");
           break;
         }
         case "chest_walnut_SW": {
           roomActions?.playRoomSound("open");
           roomActions?.openApp("recycle");
-          showToast("Opened Archive Chest");
+          showToast("Archive Chest ready — tap PC to view");
           break;
         }
         case "monstera_terracotta": {
@@ -191,11 +190,11 @@ export function IsometricBackdrop({ className = "" }: IsometricBackdropProps) {
 
   return (
     <div
+      data-view-mode={viewMode}
       className={`pointer-events-none relative select-none ${className}`}
       aria-label="Interactive 2.5D starry isometric studio room"
     >
       <RoomArchitecture
-        viewMode={viewMode}
         lightsMode={lightsMode}
         lampOn={lampOn}
         fireplaceLit={fireplaceLit}
@@ -204,7 +203,6 @@ export function IsometricBackdrop({ className = "" }: IsometricBackdropProps) {
       />
 
       <RoomPropsLayer
-        viewMode={viewMode}
         fireplaceLit={fireplaceLit}
         lampOn={lampOn}
         ramenBoostKey={ramenBoostKey}
@@ -212,7 +210,7 @@ export function IsometricBackdrop({ className = "" }: IsometricBackdropProps) {
         katanaGlintKey={katanaGlintKey}
         rugSparkleKey={rugSparkleKey}
         clockTimeLabel={clockTimeLabel}
-        hoveredItem={hoveredItem}
+        hoveredItem={viewMode === "fullscreen" ? null : hoveredItem}
         onHoverItem={setHoveredItem}
         onTriggerProp={handleTriggerProp}
       />
