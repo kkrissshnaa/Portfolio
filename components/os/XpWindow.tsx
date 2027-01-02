@@ -9,92 +9,51 @@ export interface XpAppIconProps {
   className?: string;
 }
 
+const APP_ICON_PATHS: Record<Exclude<AppId, "terminal">, string> = {
+  about: "/assets/icons/essential/Team.png",
+  projects: "/assets/icons/essential/Briefcase.png",
+  skills: "/assets/icons/essential/Gear.png",
+  contact: "/assets/icons/apps/outlook.png",
+  minesweeper: "/assets/icons/essential/Gamepad.png",
+  notepad: "/assets/icons/essential/Document.png",
+  recycle: "/assets/icons/essential/Trashbin.png",
+};
+
 /**
- * Crisp retro Windows XP-inspired SVG mini-icons for each portfolio app.
+ * Crisp retro pixel-art icons for each Windows XP portfolio app.
  */
 export function XpAppIcon({ appId, size = 16, className = "" }: XpAppIconProps) {
-  const props = {
-    width: size,
-    height: size,
-    viewBox: "0 0 16 16",
-    fill: "none",
-    xmlns: "http://www.w3.org/2000/svg",
-    className: `shrink-0 ${className}`.trim(),
-    "aria-hidden": true as const,
-  };
-
-  switch (appId) {
-    case "about":
-      return (
-        <svg {...props}>
-          <rect x="2" y="2" width="12" height="12" rx="2" fill="#245EDC" stroke="#0B2E7A" />
-          <circle cx="8" cy="6.2" r="2.1" fill="#FFE2B8" />
-          <path d="M4.2 12.6C4.6 10.3 6.1 9.2 8 9.2C9.9 9.2 11.4 10.3 11.8 12.6" fill="#6CC067" />
-          <rect x="3" y="3" width="10" height="1" fill="#7AB3FF" opacity="0.65" />
-        </svg>
-      );
-    case "projects":
-      return (
-        <svg {...props}>
-          <path d="M1.5 4C1.5 3.2 2.1 2.5 3 2.5H6.2L7.5 4H13.5C14.1 4 14.5 4.4 14.5 5V12.5C14.5 13.1 14.1 13.5 13.5 13.5H2.5C1.9 13.5 1.5 13.1 1.5 12.5V4Z" fill="#F8C74C" stroke="#B67A10" />
-          <path d="M2 5.5H14V12.5H2V5.5Z" fill="#FFE07D" />
-          <rect x="3" y="6.5" width="10" height="1.2" fill="#FFF4C2" />
-        </svg>
-      );
-    case "skills":
-      return (
-        <svg {...props}>
-          <rect x="3.5" y="3.5" width="9" height="9" rx="1.5" fill="#2E7D32" stroke="#134216" />
-          <rect x="5.5" y="5.5" width="5" height="5" fill="#FFD54F" stroke="#8C6D1F" strokeWidth="0.8" />
-          <path d="M5.5 1.5V3.5M8 1.5V3.5M10.5 1.5V3.5M5.5 12.5V14.5M8 12.5V14.5M10.5 12.5V14.5M1.5 5.5H3.5M1.5 8H3.5M1.5 10.5H3.5M12.5 5.5H14.5M12.5 8H14.5M12.5 10.5H14.5" stroke="#D4D0C8" strokeWidth="1.2" strokeLinecap="square" />
-        </svg>
-      );
-    case "terminal":
-      return (
-        <svg {...props}>
-          <rect x="1.5" y="2" width="13" height="12" rx="1.2" fill="#141414" stroke="#5A7CC7" />
-          <rect x="2" y="2.5" width="12" height="2.2" fill="#1E5CD8" />
-          <path d="M4 7L6.5 8.8L4 10.6" stroke="#6BFF78" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
-          <path d="M8 10.8H11.5" stroke="#6BFF78" strokeWidth="1.4" strokeLinecap="round" />
-        </svg>
-      );
-    case "contact":
-      return (
-        <svg {...props}>
-          <rect x="1.5" y="3" width="13" height="10" rx="1.2" fill="#FFFDF5" stroke="#2D5DA8" />
-          <path d="M2 3.5L8 8.6L14 3.5" fill="#DCEBFF" />
-          <path d="M2 3.5L8 8.6L14 3.5" stroke="#2D5DA8" strokeWidth="1.1" strokeLinejoin="round" />
-          <path d="M2 12.5L5.8 8.4M14 12.5L10.2 8.4" stroke="#89A7D6" strokeWidth="0.9" />
-        </svg>
-      );
-    case "minesweeper":
-      return (
-        <svg {...props}>
-          <rect x="1.5" y="1.5" width="13" height="13" fill="#C0C0C0" stroke="#6E6E6E" />
-          <circle cx="8" cy="8.5" r="3.2" fill="#1B1B1B" />
-          <path d="M8 3.5V13.5M3 8.5H13M4.5 5L11.5 12M11.5 5L4.5 12" stroke="#1B1B1B" strokeWidth="1.2" strokeLinecap="round" />
-          <circle cx="6.8" cy="7.3" r="0.9" fill="#FFFFFF" />
-          <path d="M10.5 2.5L13.5 3.8L10.5 5.1V2.5Z" fill="#E52521" />
-        </svg>
-      );
-    case "notepad":
-      return (
-        <svg {...props}>
-          <rect x="2.5" y="2" width="11" height="12.5" rx="1" fill="#FFFFFF" stroke="#2A5899" />
-          <rect x="2.5" y="2" width="11" height="3" rx="0.8" fill="#5294E2" stroke="#2A5899" />
-          <path d="M4.5 7.2H11.5M4.5 9.5H11.5M4.5 11.8H9.5" stroke="#7A96C2" strokeWidth="1.1" strokeLinecap="round" />
-          <path d="M4.5 1.2V3M8 1.2V3M11.5 1.2V3" stroke="#1B3D70" strokeWidth="1.2" strokeLinecap="round" />
-        </svg>
-      );
-    case "recycle":
-      return (
-        <svg {...props}>
-          <path d="M4 4.5H12L11.2 13.5C11.1 14 10.7 14.3 10.2 14.3H5.8C5.3 14.3 4.9 14 4.8 13.5L4 4.5Z" fill="#E8F3FF" stroke="#2C66B8" />
-          <path d="M3 4.5H13M6.2 4.5V3.1C6.2 2.7 6.5 2.4 6.9 2.4H9.1C9.5 2.4 9.8 2.7 9.8 3.1V4.5" stroke="#2C66B8" strokeWidth="1.1" />
-          <path d="M6.4 7.5L8 6.2L9.6 7.5M9.5 9.8L8 11.4L6.5 9.8" stroke="#389E34" strokeWidth="1.2" strokeLinecap="round" strokeLinejoin="round" />
-        </svg>
-      );
+  if (appId === "terminal") {
+    return (
+      <svg
+        width={size}
+        height={size}
+        viewBox="0 0 16 16"
+        fill="none"
+        xmlns="http://www.w3.org/2000/svg"
+        className={`shrink-0 ${className}`.trim()}
+        aria-hidden="true"
+      >
+        <rect x="1.5" y="2" width="13" height="12" rx="1.2" fill="#141414" stroke="#5A7CC7" />
+        <rect x="2" y="2.5" width="12" height="2.2" fill="#1E5CD8" />
+        <path d="M4 7L6.5 8.8L4 10.6" stroke="#6BFF78" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" />
+        <path d="M8 10.8H11.5" stroke="#6BFF78" strokeWidth="1.4" strokeLinecap="round" />
+      </svg>
+    );
   }
+
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={APP_ICON_PATHS[appId]}
+      alt=""
+      width={size}
+      height={size}
+      draggable={false}
+      aria-hidden="true"
+      className={`shrink-0 pixelated object-contain ${className}`.trim()}
+    />
+  );
 }
 
 export interface XpWindowProps {

@@ -34,6 +34,52 @@ const MINI_APPS: StartAppItem[] = [
   { id: "notepad", label: "Notepad", subtitle: "README.txt" },
 ];
 
+interface SocialShortcutItem {
+  label: string;
+  href: string;
+  iconSrc: string;
+  external: boolean;
+}
+
+const RIGHT_SOCIAL_SHORTCUTS: SocialShortcutItem[] = [
+  {
+    label: "LinkedIn",
+    href: "https://linkedin.com/in/kkrissshnaa",
+    iconSrc: "/assets/icons/apps/linkedin.png",
+    external: true,
+  },
+  {
+    label: "X / Twitter",
+    href: "https://twitter.com/kkrissshnaa",
+    iconSrc: "/assets/icons/apps/twitter.png",
+    external: true,
+  },
+  {
+    label: "Email",
+    href: "mailto:krishnabhardwaj.dev@gmail.com",
+    iconSrc: "/assets/icons/apps/gmail.png",
+    external: false,
+  },
+];
+
+/**
+ * Crisp 16x16 pixel-art sprite icon for Start Menu items.
+ */
+function StartMenuSpriteIcon({ src }: { src: string }) {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element
+    <img
+      src={src}
+      alt=""
+      width={16}
+      height={16}
+      draggable={false}
+      aria-hidden="true"
+      className="h-4 w-4 shrink-0 pixelated object-contain"
+    />
+  );
+}
+
 /**
  * Classic two-column Windows XP Luna Blue Start Menu anchored above the Start button.
  */
@@ -137,13 +183,13 @@ export function XpStartMenu({
 
         <div className="min-w-0">
           <div
-            className="truncate text-[13px] font-bold leading-tight"
-            style={{ textShadow: "1px 1px 1px rgba(0, 0, 0, 0.75)" }}
+            className="font-pixel-high truncate text-[20px] leading-none tracking-[0.02em] text-white"
+            style={{ textShadow: "1px 1px 0 rgba(0, 0, 0, 0.75)" }}
           >
             {userName}
           </div>
-          <div className="truncate text-[10px] text-[#CBE0FF]">
-            Portfolio OS · XP Edition
+          <div className="font-pixel-small mt-0.5 truncate text-[16px] leading-none tracking-[0.02em] text-[#CBE0FF]">
+            Portfolio OS // XP Edition
           </div>
         </div>
       </div>
@@ -228,32 +274,20 @@ export function XpStartMenu({
             <span className="truncate">GitHub</span>
           </a>
 
-          <a
-            href="https://linkedin.com/in/kkrissshnaa"
-            target="_blank"
-            rel="noopener noreferrer"
-            role="menuitem"
-            onClick={onClose}
-            className="group flex items-center gap-2 rounded-[3px] px-1.5 py-1.5 text-[11px] font-semibold hover:bg-[#316AC5] hover:text-white"
-          >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-              <rect x="1.5" y="1.5" width="13" height="13" rx="2" fill="#0A66C2" stroke="#FFFFFF" strokeWidth="0.7" />
-              <rect x="4" y="6.8" width="1.8" height="5.2" fill="#FFFFFF" />
-              <circle cx="4.9" cy="4.7" r="1" fill="#FFFFFF" />
-              <path d="M7.3 6.8H9V7.5C9.4 7 10 6.7 10.8 6.7C12 6.7 12.6 7.5 12.6 8.9V12H10.8V9.2C10.8 8.5 10.5 8.1 9.9 8.1C9.3 8.1 9 8.5 9 9.2V12H7.3V6.8Z" fill="#FFFFFF" />
-            </svg>
-            <span className="truncate">LinkedIn</span>
-          </a>
-
-          <a
-            href="mailto:krishnabhardwaj.dev@gmail.com"
-            role="menuitem"
-            onClick={onClose}
-            className="group flex items-center gap-2 rounded-[3px] px-1.5 py-1.5 text-[11px] font-semibold hover:bg-[#316AC5] hover:text-white"
-          >
-            <XpAppIcon appId="contact" size={16} />
-            <span className="truncate">Email</span>
-          </a>
+          {RIGHT_SOCIAL_SHORTCUTS.map((link) => (
+            <a
+              key={link.label}
+              href={link.href}
+              target={link.external ? "_blank" : undefined}
+              rel={link.external ? "noopener noreferrer" : undefined}
+              role="menuitem"
+              onClick={onClose}
+              className="group flex items-center gap-2 rounded-[3px] px-1.5 py-1.5 text-[11px] font-semibold hover:bg-[#316AC5] hover:text-white"
+            >
+              <StartMenuSpriteIcon src={link.iconSrc} />
+              <span className="truncate">{link.label}</span>
+            </a>
+          ))}
 
           <div className="my-1 border-t border-[#A9C6EB]" />
 
@@ -275,12 +309,7 @@ export function XpStartMenu({
             }}
             className="group flex w-full items-center gap-2 rounded-[3px] px-1.5 py-1.5 text-left text-[11px] hover:bg-[#316AC5] hover:text-white cursor-pointer"
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-              <rect x="1.5" y="2.5" width="13" height="9.5" rx="1" fill="#4BA3FF" stroke="#1E4B99" />
-              <path d="M2 10.5C4.8 8.2 7.2 8.2 14 10.2V11.5H2V10.5Z" fill="#5CB85C" />
-              <circle cx="5.2" cy="5.5" r="1.4" fill="#FFF2A6" />
-              <path d="M6 12.2V14M10 12.2V14M4.5 14H11.5" stroke="#1E4B99" strokeWidth="1.1" strokeLinecap="round" />
-            </svg>
+            <StartMenuSpriteIcon src="/assets/icons/essential/Monitor.png" />
             <div className="min-w-0 flex-1">
               <div className="truncate font-semibold leading-tight">Wallpaper</div>
               {wallpaperLabel && (
@@ -300,12 +329,7 @@ export function XpStartMenu({
             }}
             className="group flex w-full items-center gap-2 rounded-[3px] px-1.5 py-1.5 text-left text-[11px] hover:bg-[#316AC5] hover:text-white cursor-pointer"
           >
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" aria-hidden="true" className="shrink-0">
-              <rect x="2" y="3" width="8.5" height="7" rx="0.8" fill="#FFFFFF" stroke="#1F53B0" />
-              <rect x="2" y="3" width="8.5" height="2" fill="#2A73E8" />
-              <rect x="5.5" y="6" width="8.5" height="7" rx="0.8" fill="#ECE9D8" stroke="#1F53B0" />
-              <rect x="5.5" y="6" width="8.5" height="2" fill="#2A73E8" />
-            </svg>
+            <StartMenuSpriteIcon src="/assets/icons/essential/Restart.png" />
             <span className="truncate font-semibold">Reset Windows</span>
           </button>
         </div>
@@ -323,20 +347,20 @@ export function XpStartMenu({
         <button
           type="button"
           onClick={onSwitchWallpaper}
-          className="flex items-center gap-1.5 rounded-[3px] px-2 py-1 text-[11px] font-medium hover:bg-white/15 active:bg-black/20 cursor-pointer"
+          className="flex items-center gap-1.5 rounded-[3px] px-2 py-1 hover:bg-white/15 active:bg-black/20 cursor-pointer"
         >
           <span
-            className="flex h-5 w-5 items-center justify-center rounded-[3px] border border-white/75"
+            className="flex h-5 w-5 items-center justify-center rounded-[3px] border border-white/80 shadow-sm"
             style={{
-              background: "linear-gradient(180deg, #F5B841 0%, #D98617 100%)",
+              background: "linear-gradient(180deg, #FFFDF5 0%, #DCEBFF 100%)",
             }}
           >
-            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-              <rect x="1.5" y="2" width="9" height="6.5" rx="0.8" fill="#77B9FF" stroke="#FFFFFF" strokeWidth="1" />
-              <path d="M2 7.5C4.2 6 6.2 6 10 7.2V8H2V7.5Z" fill="#5CB85C" />
-            </svg>
+            <StartMenuSpriteIcon src="/assets/icons/essential/Monitor.png" />
           </span>
-          <span style={{ textShadow: "1px 1px 0 rgba(0,0,0,0.4)" }}>
+          <span
+            className="font-pixel-small text-[16px] leading-none tracking-[0.02em]"
+            style={{ textShadow: "1px 1px 0 rgba(0,0,0,0.45)" }}
+          >
             Switch Wallpaper
           </span>
         </button>
@@ -347,24 +371,20 @@ export function XpStartMenu({
             onResetDesktop();
             onClose();
           }}
-          className="flex items-center gap-1.5 rounded-[3px] px-2 py-1 text-[11px] font-medium hover:bg-white/15 active:bg-black/20 cursor-pointer"
+          className="flex items-center gap-1.5 rounded-[3px] px-2 py-1 hover:bg-white/15 active:bg-black/20 cursor-pointer"
         >
           <span
-            className="flex h-5 w-5 items-center justify-center rounded-[3px] border border-white/75"
+            className="flex h-5 w-5 items-center justify-center rounded-[3px] border border-white/80 shadow-sm"
             style={{
-              background: "linear-gradient(180deg, #F0735C 0%, #C62814 100%)",
+              background: "linear-gradient(180deg, #FFFDF5 0%, #FFE4C4 100%)",
             }}
           >
-            <svg width="11" height="11" viewBox="0 0 12 12" fill="none" aria-hidden="true">
-              <path
-                d="M6 2V5.5M3.5 3.6C2.6 4.4 2.2 5.6 2.5 6.8C2.9 8.5 4.3 9.7 6 9.7C7.7 9.7 9.1 8.5 9.5 6.8C9.8 5.6 9.4 4.4 8.5 3.6"
-                stroke="#FFFFFF"
-                strokeWidth="1.4"
-                strokeLinecap="round"
-              />
-            </svg>
+            <StartMenuSpriteIcon src="/assets/icons/essential/Restart.png" />
           </span>
-          <span style={{ textShadow: "1px 1px 0 rgba(0,0,0,0.4)" }}>
+          <span
+            className="font-pixel-small text-[16px] leading-none tracking-[0.02em]"
+            style={{ textShadow: "1px 1px 0 rgba(0,0,0,0.45)" }}
+          >
             Reset Desktop
           </span>
         </button>
