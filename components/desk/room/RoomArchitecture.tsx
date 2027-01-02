@@ -7,7 +7,9 @@ import {
   buildRoomTiles,
   COSMOS_STARS,
   FAIRY_LIGHTS_DATA,
+  PIXEL_RAIN_STREAKS,
   rectToPctStyle,
+  type RoomWeatherMood,
   STAGE_H,
   STAGE_W,
   type StageRect,
@@ -19,6 +21,7 @@ export interface RoomArchitectureProps {
   lightsMode: FairyLightsMode;
   lampOn: boolean;
   fireplaceLit: boolean;
+  weatherMood?: RoomWeatherMood;
   onToggleLights: () => void;
   onHoverItem: (item: {
     id: string;
@@ -73,10 +76,26 @@ export function RoomArchitecture({
   lightsMode,
   lampOn,
   fireplaceLit,
+  weatherMood = "clear",
   onToggleLights,
   onHoverItem,
 }: RoomArchitectureProps) {
   const lightsActive = lightsMode !== "off";
+  const isCloudy = weatherMood === "cloudy";
+  const isRaining = weatherMood === "rain" || weatherMood === "storm";
+  const isStorm = weatherMood === "storm";
+  const starOpacity =
+    weatherMood === "storm"
+      ? 0.16
+      : weatherMood === "rain"
+        ? 0.26
+        : isCloudy
+          ? 0.34
+          : 1;
+  const activeRainStreaks = isStorm
+    ? PIXEL_RAIN_STREAKS
+    : PIXEL_RAIN_STREAKS.filter((streak) => !streak.stormOnly);
+
   const uid = useId().replace(/:/g, "");
   const floatShadowId = `roomFloatShadow-${uid}`;
   const brassConeId = `brassLampCone-${uid}`;
@@ -84,10 +103,10 @@ export function RoomArchitecture({
 
   return (
     <>
-      {/* Deep Cosmic Indigo Nebula & Twinkling Pixel Stars (no rectangular outer box) */}
+      {/* Deep Cosmic Indigo Nebula, Twinkling Pixel Stars & Exterior Weather (behind room shell) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 z-0"
+        className="pointer-events-none absolute inset-0 z-0 overflow-hidden"
       >
         <div
           className="absolute inset-0"
@@ -97,24 +116,78 @@ export function RoomArchitecture({
           }}
         />
 
-        {COSMOS_STARS.map((star) => (
-          <span
-            key={star.id}
-            className="animate-star-twinkle absolute block"
+        {/* Twinkling Exterior Starfield (softly dimmed during cloudy/rain/storm) */}
+        <div
+          className="absolute inset-0 transition-opacity duration-700"
+          style={{ opacity: starOpacity }}
+        >
+          {COSMOS_STARS.map((star) => (
+            <span
+              key={star.id}
+              className="animate-star-twinkle absolute block"
+              style={{
+                left: `${(star.x / STAGE_W) * 100}%`,
+                top: `${(star.y / STAGE_H) * 100}%`,
+                width: `${(star.size / STAGE_W) * 100}%`,
+                height: `${(star.size / STAGE_H) * 100}%`,
+                backgroundColor: star.color,
+                boxShadow: star.cross
+                  ? `0 0 6px ${star.color}, -3px 0 0 -0.5px ${star.color}, 3px 0 0 -0.5px ${star.color}, 0 -3px 0 -0.5px ${star.color}, 0 3px 0 -0.5px ${star.color}`
+                  : `0 0 5px ${star.color}`,
+                animationDelay: star.delay,
+                animationDuration: star.duration,
+              }}
+            />
+          ))}
+        </div>
+
+        {/* Cool Overcast / Rain Sky Veil */}
+        {weatherMood !== "clear" && (
+          <div
+            className="absolute inset-0 transition-opacity duration-700"
             style={{
-              left: `${(star.x / STAGE_W) * 100}%`,
-              top: `${(star.y / STAGE_H) * 100}%`,
-              width: `${(star.size / STAGE_W) * 100}%`,
-              height: `${(star.size / STAGE_H) * 100}%`,
-              backgroundColor: star.color,
-              boxShadow: star.cross
-                ? `0 0 6px ${star.color}, -3px 0 0 -0.5px ${star.color}, 3px 0 0 -0.5px ${star.color}, 0 -3px 0 -0.5px ${star.color}, 0 3px 0 -0.5px ${star.color}`
-                : `0 0 5px ${star.color}`,
-              animationDelay: star.delay,
-              animationDuration: star.duration,
+              background: isStorm
+                ? "radial-gradient(ellipse 90% 80% at 50% 40%, rgba(15, 23, 42, 0.45) 0%, rgba(8, 12, 24, 0.62) 100%)"
+                : isRaining
+                  ? "radial-gradient(ellipse 90% 80% at 50% 40%, rgba(18, 28, 52, 0.34) 0%, rgba(10, 14, 28, 0.46) 100%)"
+                  : "radial-gradient(ellipse 88% 76% at 50% 42%, rgba(30, 34, 58, 0.32) 0%, rgba(14, 15, 28, 0.42) 100%)",
             }}
           />
-        ))}
+        )}
+
+        {/* Crisp Pixel Rain Streaks Over Exterior Starry Sky */}
+        {isRaining && (
+          <div className="absolute inset-0">
+            {activeRainStreaks.map((streak) => (
+              <span
+                key={streak.id}
+                className={`absolute top-0 block ${styles.pixelRainStreak}`}
+                style={{
+                  left: `${(streak.x / STAGE_W) * 100}%`,
+                  width: `${streak.width}px`,
+                  height: `${streak.height}px`,
+                  background: isStorm
+                    ? "linear-gradient(180deg, rgba(147, 197, 253, 0) 0%, rgba(186, 230, 253, 0.85) 100%)"
+                    : "linear-gradient(180deg, rgba(125, 211, 252, 0) 0%, rgba(186, 230, 253, 0.72) 100%)",
+                  opacity: isStorm ? Math.min(streak.opacity + 0.14, 0.68) : streak.opacity,
+                  animationDelay: streak.delay,
+                  animationDuration: streak.duration,
+                }}
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Occasional Gentle Storm Sky Flash */}
+        {isStorm && (
+          <div
+            className={`absolute inset-0 ${styles.stormSkyFlash}`}
+            style={{
+              background:
+                "radial-gradient(ellipse 75% 65% at 50% 30%, rgba(224, 231, 255, 0.7) 0%, rgba(129, 140, 248, 0.25) 55%, rgba(14, 11, 22, 0) 100%)",
+            }}
+          />
+        )}
       </div>
 
       {/* Cutaway 2.5D Wooden Floor Slab Edge & Floating Room Drop Shadow */}
